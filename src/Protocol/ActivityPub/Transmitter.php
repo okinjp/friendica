@@ -1518,14 +1518,29 @@ class Transmitter
 
 			if ($data['type'] == 'EmojiReact') {
 				// Emoji reactions carry the emoji itself in the "content" field.
-				// A Unicode emoji is sent as the character itself. For a custom emoji
-				// (body in the form ":name:") an "Emoji" tag with the icon is added,
-				// the same way note bodies get their emoji tags (see FEP-c0e0).
-				$data['content'] = (string) $item['body'];
-				$tags = [];
-				self::addEmojiTags($tags, (string) $item['body']);
-				if (!empty($tags)) {
-					$data['tag'] = $tags;
+				// A Unicode emoji is sent as the character itself. A custom emoji
+				// is stored as "[emoji=<icon url>]:name:[/emoji]" (the form note
+				// bodies use for remote emojis): it is sent with content ":name:"
+				// and an "Emoji" tag carrying the original icon, so the emoji's
+				// home server recognizes its own emoji (ride-along reaction).
+				$custom = Item::parseCustomEmojiReactionBody((string) $item['body']);
+				if ($custom !== null) {
+					$data['content'] = $custom['name'];
+					$data['tag']     = [[
+						'type' => 'Emoji',
+						'name' => $custom['name'],
+						'icon' => [
+							'type' => 'Image',
+							'url'  => $custom['href'],
+						],
+					]];
+				} else {
+					$data['content'] = (string) $item['body'];
+					$tags = [];
+					self::addEmojiTags($tags, (string) $item['body']);
+					if (!empty($tags)) {
+						$data['tag'] = $tags;
+					}
 				}
 			}
 		}

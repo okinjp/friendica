@@ -830,6 +830,22 @@ class Processor
 			$item['body'] = HTML::toBBCode($activity['content']);
 		}
 
+		if (in_array($verb, [Activity::EMOJIREACT, Activity::LIKE]) && !empty($activity['emojis']) && !empty($item['body'])) {
+			// A custom-emoji reaction carries the emoji name (":name:") as
+			// its content and the emoji itself in the activity's tags.
+			// Store it the way note bodies store remote emojis —
+			// "[emoji=<icon url>]:name:[/emoji]" — so the reaction keeps
+			// its identity instead of degrading to a plain "like", and
+			// the original name and icon stay available for ride-along
+			// reactions by local users.
+			foreach ($activity['emojis'] as $emoji) {
+				if (($emoji['name'] ?? '') === trim($item['body'])) {
+					$item['body'] = '[emoji=' . $emoji['href'] . ']' . $emoji['name'] . '[/emoji]';
+					break;
+				}
+			}
+		}
+
 		$item['diaspora_signed_text'] = $activity['diaspora:like'] ?? '';
 
 		self::postItem($activity, $item);

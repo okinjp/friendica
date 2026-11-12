@@ -949,7 +949,7 @@ class Item
 		}
 
 		// The content of activities normally doesn't matter - except for emoji activities
-		if (in_array($item['gravity'], [self::GRAVITY_PARENT, self::GRAVITY_COMMENT]) || in_array($item['verb'], [Activity::LIKE, Activity::DISLIKE, Activity::EMOJIREACT]) && !empty($item['body']) && (mb_strlen((string) $item['body']) == 1)) {
+		if (in_array($item['gravity'], [self::GRAVITY_PARENT, self::GRAVITY_COMMENT]) || in_array($item['verb'], [Activity::LIKE, Activity::DISLIKE, Activity::EMOJIREACT]) && !empty($item['body']) && ((mb_strlen((string) $item['body']) == 1) || self::isCustomEmojiReactionBody((string) $item['body']))) {
 			if (!Post\Content::exists($item['uri-id']) && !Post\Content::insert($item['uri-id'], $item)) {
 				DI::logger()->error('Post-Content entry was not inserted', ['uri-id' => $item['uri-id']]);
 			}
@@ -2573,6 +2573,36 @@ class Item
 	 * @throws \Friendica\Network\HTTPException\InternalServerErrorException
 	 * @throws \ImagickException
 	 */
+	/**
+	 * Whether the body is a custom-emoji reaction in the storage form
+	 * "[emoji=<icon url>]:name:[/emoji]" — the same form note bodies use
+	 * for remote emojis (see Processor::replaceEmojis). Keeping the
+	 * original name and icon URL inside the body is what allows
+	 * "ride-along" reactions: the emoji's home server gets its own
+	 * emoji back and recognizes it.
+	 */
+	public static function isCustomEmojiReactionBody(string $body): bool
+	{
+		return (bool) preg_match('/^\[emoji=https?:\/\/[^\]]+\]:[A-Za-z0-9_]+:\[\/emoji\]$/', $body);
+	}
+
+	/**
+	 * Splits a custom-emoji reaction body into name (":name:"), icon URL
+	 * and the icon's host, or returns null for other bodies.
+	 */
+	public static function parseCustomEmojiReactionBody(string $body): ?array
+	{
+		if (!preg_match('/^\[emoji=(https?:\/\/[^\]]+)\](:[A-Za-z0-9_]+:)\[\/emoji\]$/', $body, $matches)) {
+			return null;
+		}
+
+		return [
+			'name' => $matches[2],
+			'href' => $matches[1],
+			'host' => (string) parse_url($matches[1], PHP_URL_HOST),
+		];
+	}
+
 	public static function performActivity(int $item_id, string $verb, int $uid, ?string $allow_cid = null, ?string $allow_gid = null, ?string $deny_cid = null, ?string $deny_gid = null, ?string $body = null): bool
 	{
 		if (empty($uid)) {
