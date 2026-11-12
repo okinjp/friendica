@@ -44,17 +44,46 @@ class Counts
 			$body = '';
 		}
 
+		if (!empty($condition['body'])) {
+			// The body is a single emoji here. It must be counted
+			// byte-exact: utf8mb4_general_ci considers most astral-plane
+			// emoji equal to each other, which merged different emoji
+			// reactions into one count (measured on a general_ci node).
+			$count_exact = function (bool $public_only) use ($uri_id, $vid, $condition): int {
+				$sql = "SELECT COUNT(*) AS `count` FROM `post-view` WHERE `thr-parent-id` = ? AND `vid` = ? AND `deleted` = ? AND `body` = ? COLLATE utf8mb4_bin";
+				$args = [$uri_id, $vid, false, $condition['body']];
+				if ($public_only) {
+					$sql .= " AND `private` IN (?, ?)";
+					$args[] = Item::PUBLIC;
+					$args[] = Item::UNLISTED;
+				}
+				$row = DBA::fetchFirst($sql, ...$args);
+				return (int) ($row['count'] ?? 0);
+			};
+			$count       = $count_exact(true);
+			$count_total = $count_exact(false);
+		} else {
+			$count       = Post::countPosts($condition);
+			unset($condition['private']);
+			$count_total = Post::countPosts($condition);
+		}
+
 		$fields = [
 			'uri-id'        => $uri_id,
 			'vid'           => $vid,
 			'reaction'      => $body,
 			'parent-uri-id' => $parent_uri_id,
-			'count'         => Post::countPosts($condition),
+			'count'         => $count,
 		];
 
-		unset($condition['private']);
-		if ($fields['count'] === 0 && Post::countPosts($condition) === 0) {
-			DBA::delete('post-counts', ['uri-id' => $uri_id, 'vid' => $vid, 'reaction' => $body]);
+		if ($fields['count'] === 0 && $count_total === 0) {
+			if (!empty($condition['body'])) {
+				// Delete byte-exact as well, or the _ci match could take
+				// a different emoji's row with it.
+				DBA::p("DELETE FROM `post-counts` WHERE `uri-id` = ? AND `vid` = ? AND `reaction` = ? COLLATE utf8mb4_bin", $uri_id, $vid, $body);
+			} else {
+				DBA::delete('post-counts', ['uri-id' => $uri_id, 'vid' => $vid, 'reaction' => $body]);
+			}
 			return true;
 		}
 
@@ -65,7 +94,10 @@ class Counts
 	{
 		self::update($uri_id, $parent_uri_id, Verb::getID(Activity::POST), Activity::POST);
 
-		$activities = DBA::p("SELECT `parent-uri-id`, `vid`, `verb`, `body` FROM `post-view` WHERE `thr-parent-id` = ? AND `gravity` = ? AND `vid` IS NOT NULL GROUP BY `parent-uri-id`, `vid`, `verb`, `body`", $uri_id, Item::GRAVITY_ACTIVITY);
+		// Group the body byte-exact (COLLATE utf8mb4_bin): under
+		// utf8mb4_general_ci different astral-plane emoji would collapse
+		// into a single group and be counted as one reaction.
+		$activities = DBA::p("SELECT `parent-uri-id`, `vid`, `verb`, `body` FROM `post-view` WHERE `thr-parent-id` = ? AND `gravity` = ? AND `vid` IS NOT NULL GROUP BY `parent-uri-id`, `vid`, `verb`, `body` COLLATE utf8mb4_bin", $uri_id, Item::GRAVITY_ACTIVITY);
 		while ($activity = DBA::fetch($activities)) {
 			self::update($uri_id, $activity['parent-uri-id'], $activity['vid'], $activity['verb'], $activity['body']);
 		}

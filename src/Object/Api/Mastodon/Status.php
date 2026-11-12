@@ -82,6 +82,10 @@ class Status extends BaseDataTransferObject
 	protected $tags = [];
 	/** @var Emoji[] */
 	protected $emojis = [];
+	/** @var array - Akkoma extension, emoji reactions to this status */
+	protected $emoji_reactions = [];
+	/** @var array - Pleroma extension, mirrors the emoji reactions */
+	protected $pleroma = [];
 	/** @var array|null */
 	protected $card = null;
 	/** @var array|null */
@@ -112,6 +116,7 @@ class Status extends BaseDataTransferObject
 		?array $quote = null,
 		?array $poll = null,
 		?array $emojis = null,
+		?array $emoji_reactions = null,
 	) {
 		$reblogged        = !empty($reblog);
 		$this->id         = (string) $item['uri-id'];
@@ -156,6 +161,8 @@ class Status extends BaseDataTransferObject
 		$this->mentions          = $reblogged ? [] : $mentions;
 		$this->tags              = $reblogged ? [] : $tags;
 		$this->emojis            = $reblogged ? [] : ($emojis ?: []);
+		$this->emoji_reactions  = $reblogged ? [] : ($emoji_reactions ?? []);
+		$this->pleroma           = ['emoji_reactions' => $this->emoji_reactions];
 		$this->card              = $reblogged ? null : ($card->toArray() ?: null);
 		$this->poll              = $reblogged ? null : $poll;
 		$this->friendica         = $reblogged ? null : $friendica;

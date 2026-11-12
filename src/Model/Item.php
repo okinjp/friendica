@@ -2562,17 +2562,18 @@ class Item
 	 *            Activity verb. One of
 	 *            like, unlike, dislike, undislike, attendyes, unattendyes,
 	 *            attendno, unattendno, attendmaybe, unattendmaybe,
-	 *            announce, unannounce
+	 *            announce, unannounce, emojireact, unemojireact
 	 * @param int    $uid
 	 * @param string $allow_cid
 	 * @param string $allow_gid
 	 * @param string $deny_cid
 	 * @param string $deny_gid
+	 * @param string $body      Emoji for the emojireact/unemojireact verbs, ignored otherwise
 	 * @return bool
 	 * @throws \Friendica\Network\HTTPException\InternalServerErrorException
 	 * @throws \ImagickException
 	 */
-	public static function performActivity(int $item_id, string $verb, int $uid, ?string $allow_cid = null, ?string $allow_gid = null, ?string $deny_cid = null, ?string $deny_gid = null): bool
+	public static function performActivity(int $item_id, string $verb, int $uid, ?string $allow_cid = null, ?string $allow_gid = null, ?string $deny_cid = null, ?string $deny_gid = null, ?string $body = null): bool
 	{
 		if (empty($uid)) {
 			return false;
@@ -2651,9 +2652,20 @@ class Item
 			case 'unview':
 				$activity = Activity::VIEW;
 				break;
+			case 'emojireact':
+			case 'unemojireact':
+				$activity = Activity::EMOJIREACT;
+				break;
 			default:
 				DI::logger()->warning('unknown verb', ['verb' => $verb, 'item' => $item_id]);
 				return false;
+		}
+
+		if (($activity === Activity::EMOJIREACT) && empty($body)) {
+			// An emoji reaction needs the emoji itself, it is stored in the item body.
+			// This holds for removing a reaction as well, since the emoji identifies it.
+			DI::logger()->warning('Missing emoji for emoji reaction', ['verb' => $verb, 'item' => $item_id]);
+			return false;
 		}
 
 		$mode = Strings::startsWith($verb, 'un') ? 'delete' : 'create';
@@ -2679,7 +2691,24 @@ class Item
 			'vid'       => $vids, 'deleted' => false, 'gravity' => self::GRAVITY_ACTIVITY,
 			'author-id' => $author_id, 'uid' => $uid, 'thr-parent-id' => $uri_id,
 		];
-		$like_item = Post::selectFirst(['id', 'guid', 'verb'], $condition);
+		if ($activity === Activity::EMOJIREACT) {
+			// A user can react with several different emojis to the same post.
+			// An existing reaction only counts as "the same" when the emoji matches,
+			// unlike like/dislike where the verb alone identifies the activity.
+			// The emoji must not be matched in SQL: under utf8mb4_general_ci
+			// MySQL considers most astral-plane emoji equal to each other
+			// (measured: a stored 🍵 matched a lookup for 🧡), so candidates
+			// are fetched without the body and compared byte-exact in PHP.
+			$like_item = false;
+			foreach (Post::select(['id', 'guid', 'verb', 'body'], $condition) as $candidate) {
+				if (($candidate['body'] ?? '') === $body) {
+					$like_item = $candidate;
+					break;
+				}
+			}
+		} else {
+			$like_item = Post::selectFirst(['id', 'guid', 'verb'], $condition);
+		}
 
 		if (DBA::isResult($like_item)) {
 			/**
@@ -2736,7 +2765,7 @@ class Item
 			'thr-parent'  => $item['uri'],
 			'owner-id'    => $author_id,
 			'author-id'   => $author_id,
-			'body'        => $activity,
+			'body'        => $activity === Activity::EMOJIREACT ? $body : $activity,
 			'verb'        => $activity,
 			'object-type' => $objtype,
 			'allow_cid'   => $allow_cid ?? $item['allow_cid'],

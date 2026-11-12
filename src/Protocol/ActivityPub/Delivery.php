@@ -115,6 +115,9 @@ class Delivery
 		} else {
 			$data = ActivityPub\Transmitter::createCachedActivityFromItem($item_id);
 			if (!empty($data)) {
+				$data = self::convertEmojiReactForInbox($data, $inbox);
+			}
+			if (!empty($data)) {
 				$timestamp = microtime(true);
 				try {
 					$response   = HTTPSignature::post($data, $inbox, $owner);
@@ -204,6 +207,64 @@ class Delivery
 	 * @param string $inbox
 	 * @return string
 	 */
+	/**
+	 * Misskey-family servers (Misskey, Cheripia/CherryPick, Firefish,
+	 * Sharkey, ...) do not understand the Pleroma-style "EmojiReact"
+	 * activity type — their inbox silently drops it. Their native form
+	 * is a "Like" carrying the reaction in "content" and in
+	 * "_misskey_reaction". Rewrite outgoing emoji reactions (and their
+	 * Undo) into that form when the target inbox belongs to such a
+	 * server; every other server keeps the EmojiReact form.
+	 *
+	 * @param array  $data  Activity array about to be transmitted
+	 * @param string $inbox Target inbox URL
+	 * @return array Possibly rewritten activity array
+	 */
+	private static function convertEmojiReactForInbox(array $data, string $inbox): array
+	{
+		$is_react = ($data['type'] ?? '') === 'EmojiReact';
+		$is_undo  = ($data['type'] ?? '') === 'Undo' && is_array($data['object'] ?? null) && (($data['object']['type'] ?? '') === 'EmojiReact');
+		if (!$is_react && !$is_undo) {
+			return $data;
+		}
+
+		// GServer::getID() expects a server root URL — an inbox URL keeps
+		// its path through cleanUri() and would never match a gserver row.
+		$parts = parse_url($inbox);
+		if (empty($parts['scheme']) || empty($parts['host'])) {
+			return $data;
+		}
+		$root = $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+
+		$gsid = GServer::getID($root, true);
+		if (empty($gsid)) {
+			return $data;
+		}
+
+		$gserver = DBA::selectFirst('gserver', ['platform'], ['id' => $gsid]);
+		$misskey_family = ['misskey', 'cheripia', 'cherrypick', 'firefish', 'calckey', 'iceshrimp', 'sharkey', 'foundkey', 'magickey', 'sakurapick', 'submarinost', 'yojo', 'misskeymini'];
+		if (!in_array(strtolower($gserver['platform'] ?? ''), $misskey_family)) {
+			return $data;
+		}
+
+		$convert = function (array $activity): array {
+			if (!empty($activity['content'])) {
+				$activity['_misskey_reaction'] = $activity['content'];
+			}
+			$activity['type'] = 'Like';
+			return $activity;
+		};
+
+		if ($is_react) {
+			$data = $convert($data);
+		} else {
+			$data['object'] = $convert($data['object']);
+		}
+
+		DI::logger()->debug('Emoji reaction rewritten to Misskey form for inbox', ['inbox' => $inbox, 'platform' => $gserver['platform'] ?? '']);
+		return $data;
+	}
+
 	private static function fetchActorForRelayInbox(string $inbox): string
 	{
 		$apcontact = DBA::selectFirst('apcontact', ['url'], ["`sharedinbox` = ? AND `type` = ? AND `url` IN (SELECT `url` FROM `contact` WHERE `uid` = ? AND `rel` = ?)",
