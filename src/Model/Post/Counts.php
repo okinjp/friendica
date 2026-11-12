@@ -30,6 +30,14 @@ class Counts
 			return true;
 		}
 
+		if ($body && Item::isCustomEmojiReactionBody($body)) {
+			// Custom-emoji reactions are not counted in post-counts: its
+			// "reaction" column only fits a single character. They are
+			// aggregated from the stored reaction items where they are
+			// displayed instead (tenpu_emojis addon).
+			return true;
+		}
+
 		$condition = ['thr-parent-id' => $uri_id, 'vid' => $vid, 'deleted' => false, 'private' => [Item::PUBLIC, Item::UNLISTED]];
 
 		if ($body == $verb) {
