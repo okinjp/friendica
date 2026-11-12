@@ -551,6 +551,13 @@ return [
 		// Redistribute incoming activities via ActivityPub
 		'redistribute_activities' => true,
 
+		// emoji_reaction_broadcast (Boolean)
+		// Also deliver emoji reactions on public or unlisted posts to the
+		// post author's followers (Misskey-style reach), so that servers
+		// following the author count the reaction as well. Disable this
+		// to reduce the delivery load of popular posts.
+		'emoji_reaction_broadcast' => true,
+
 		// remove_all_unused_contacts (Boolean)
 		// Remove all unused contacts.
 		// Per default only archived contacts are removed from federated services.
