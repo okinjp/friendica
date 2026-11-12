@@ -38,6 +38,8 @@ class Instance extends BaseDataTransferObject
 	protected bool $registrations;
 	protected bool $approval_required;
 	protected bool $invites_enabled;
+	/** Fedibird extension: feature flags of the Fedibird-compatible API surface */
+	protected array $fedibird_capabilities;
 
 	public function __construct(IManageConfigValues $config, BaseURL $baseUrl, Database $database, protected Configuration $configuration, protected ?Account $contact_account, protected array $rules)
 	{
@@ -56,5 +58,9 @@ class Instance extends BaseDataTransferObject
 		$this->registrations     = ($register_policy !== Register::CLOSED);
 		$this->approval_required = ($register_policy === Register::APPROVE);
 		$this->invites_enabled   = false;
+		// Fedibird-compatible emoji reactions are implemented (see
+		// Module\Api\Mastodon\Statuses\EmojiReaction); clients such as
+		// ZonePane and Milktea look for this capability flag.
+		$this->fedibird_capabilities = ['emoji_reaction'];
 	}
 }
