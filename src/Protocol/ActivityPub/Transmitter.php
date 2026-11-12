@@ -1139,7 +1139,62 @@ class Transmitter
 			}
 		}
 
+		$inboxes = self::addAuthorFollowerInboxesForReaction($item, $inboxes);
+
 		return $inboxes;
+	}
+
+	/**
+	 * Misskey-style reach for emoji reactions: on public or unlisted
+	 * posts the reaction is also delivered to the post author's
+	 * followers, not only to the author and the reacting user's own
+	 * followers. Without this, servers that follow the author — but
+	 * neither host the post nor follow the reactor — never learn
+	 * about the reaction, and their reaction counts diverge.
+	 *
+	 * The author's followers can only be enumerated when the author
+	 * is a local user; for remote authors their own server stays
+	 * responsible for any redistribution. The Undo of a reaction is
+	 * the same item flagged as deleted, so it inherits these targets.
+	 *
+	 * Site admins can switch the broadcast off (delivery load) via
+	 * the "emoji_reaction_broadcast" system config.
+	 *
+	 * @param array $item    Item array of the reaction activity
+	 * @param array $inboxes Inbox list as built by fetchTargetInboxes
+	 * @return array Extended inbox list
+	 */
+	private static function addAuthorFollowerInboxesForReaction(array $item, array $inboxes): array
+	{
+		if (($item['verb'] ?? '') !== Activity::EMOJIREACT || ($item['gravity'] ?? 0) != Item::GRAVITY_ACTIVITY) {
+			return $inboxes;
+		}
+
+		if (!DI::config()->get('system', 'emoji_reaction_broadcast', true)) {
+			return $inboxes;
+		}
+
+		if (empty($item['thr-parent-id'])) {
+			return $inboxes;
+		}
+
+		$parent = Post::selectFirstPost(['author-link', 'private'], ['uri-id' => $item['thr-parent-id']]);
+		if (empty($parent) || ($parent['private'] == Item::PRIVATE)) {
+			return $inboxes;
+		}
+
+		if ($parent['author-link'] === $item['author-link']) {
+			// Own post: the author's followers are the actor's
+			// followers, already part of the regular audience.
+			return $inboxes;
+		}
+
+		$author_uid = User::getIdForURL($parent['author-link']);
+		if (empty($author_uid)) {
+			return $inboxes;
+		}
+
+		return array_merge_recursive($inboxes, self::fetchTargetInboxesforUser($author_uid));
 	}
 
 	/**
