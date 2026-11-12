@@ -295,6 +295,8 @@ return [
 			'/notifications/requests/{id:\d+}/accept'                => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
 			'/notifications/requests/{id:\d+}/dismiss'               => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
 			'/notifications/unread_count'                            => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/pleroma/statuses/{id:\d+}/reactions'                   => [Module\Api\Pleroma\Statuses\Reactions::class,           [R::GET         ]],
+			'/pleroma/statuses/{id:\d+}/reactions/{emoji}'           => [Module\Api\Pleroma\Statuses\Reaction::class,            [R::PUT, R::DELETE]],
 			'/polls/{id:\d+}'                                        => [Module\Api\Mastodon\Polls::class,                        [R::GET         ]],
 			'/polls/{id:\d+}/votes'                                  => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
 			'/preferences'                                           => [Module\Api\Mastodon\Preferences::class,                  [R::GET         ]],

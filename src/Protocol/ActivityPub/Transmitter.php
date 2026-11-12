@@ -1306,6 +1306,8 @@ class Transmitter
 			$type = 'Like';
 		} elseif ($item['verb'] == Activity::DISLIKE) {
 			$type = 'Dislike';
+		} elseif ($item['verb'] == Activity::EMOJIREACT) {
+			$type = 'EmojiReact';
 		} elseif ($item['verb'] == Activity::ATTEND) {
 			$type = 'Accept';
 		} elseif ($item['verb'] == Activity::ATTENDNO) {
@@ -1454,6 +1456,14 @@ class Transmitter
 
 		$data['type'] = $type;
 
+		if (!$object_mode && ($type == 'EmojiReact')) {
+			// The type name "EmojiReact" is only defined via the litepub namespace.
+			// Adding the term to the context lets JSON-LD processors (like other
+			// Friendica nodes) expand it to "litepub:EmojiReact", while plain
+			// string matching (Pleroma, Misskey, ...) keeps working as well.
+			$data['@context'][] = ['EmojiReact' => 'litepub:EmojiReact'];
+		}
+
 		if (($type != 'Announce') || ($item['gravity'] != Item::GRAVITY_PARENT)) {
 			$link = $item['author-link'];
 			$id   = $item['author-id'];
@@ -1505,6 +1515,19 @@ class Transmitter
 				$data['diaspora:like'] = $item['signed_text'];
 			}
 			$data['object'] = $item['thr-parent'];
+
+			if ($data['type'] == 'EmojiReact') {
+				// Emoji reactions carry the emoji itself in the "content" field.
+				// A Unicode emoji is sent as the character itself. For a custom emoji
+				// (body in the form ":name:") an "Emoji" tag with the icon is added,
+				// the same way note bodies get their emoji tags (see FEP-c0e0).
+				$data['content'] = (string) $item['body'];
+				$tags = [];
+				self::addEmojiTags($tags, (string) $item['body']);
+				if (!empty($tags)) {
+					$data['tag'] = $tags;
+				}
+			}
 		}
 
 		if (!empty($item['contact-uid'])) {

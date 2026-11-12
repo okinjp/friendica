@@ -123,6 +123,28 @@ class Status extends BaseFactory
 			$count_dislike,
 		);
 
+		// Emoji reactions are aggregated per emoji in the post-counts,
+		// the same data the web frontend uses for its reaction display.
+		$emoji_reactions = [];
+		foreach (Post\Counts::get(['uri-id' => $uriId]) as $count) {
+			if (($count['verb'] != Activity::EMOJIREACT) || empty($count['reaction'])) {
+				continue;
+			}
+			$emoji_reactions[] = [
+				'name'  => $count['reaction'],
+				'count' => (int) $count['count'],
+				'me'    => Post::exists([
+					'thr-parent-id' => $uriId,
+					'uid'           => $uid,
+					'origin'        => true,
+					'gravity'       => Item::GRAVITY_ACTIVITY,
+					'vid'           => Verb::getID(Activity::EMOJIREACT),
+					'body'          => $count['reaction'],
+					'deleted'       => false,
+				]),
+			];
+		}
+
 		$origin_like = $count_like > 0 && Post::exists([
 			'thr-parent-id' => $uriId,
 			'uid'           => $uid,
@@ -276,7 +298,7 @@ class Status extends BaseFactory
 		$visibility_data = $uid != $item['uid'] ? null : new FriendicaVisibility($this->aclFormatter->expand($item['allow_cid']), $this->aclFormatter->expand($item['deny_cid']), $this->aclFormatter->expand($item['allow_gid']), $this->aclFormatter->expand($item['deny_gid']));
 		$friendica       = new FriendicaExtension($item['title'] ?? '', $item['changed'], $item['commented'], $item['received'], $counts->dislikes, $origin_dislike, $network, $platform, $version, $sitename, $delivery_data, $visibility_data, BBCode::convertForUriId($item['uri-id'], $item['body'], BBCode::EXTERNAL));
 
-		return new \Friendica\Object\Api\Mastodon\Status($item, $account, $counts, $userAttributes, $sensitive, $application, $mentions, $tags, $card, $attachments, $in_reply, $reshare, $friendica, $quote, $poll, $emojis);
+		return new \Friendica\Object\Api\Mastodon\Status($item, $account, $counts, $userAttributes, $sensitive, $application, $mentions, $tags, $card, $attachments, $in_reply, $reshare, $friendica, $quote, $poll, $emojis, $emoji_reactions);
 	}
 
 	/**
