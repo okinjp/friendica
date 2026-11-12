@@ -131,9 +131,9 @@ class Status extends BaseFactory
 				continue;
 			}
 			$emoji_reactions[] = [
-				'name'  => $count['reaction'],
-				'count' => (int) $count['count'],
-				'me'    => Post::exists([
+				'name'       => $count['reaction'],
+				'count'      => (int) $count['count'],
+				'me'         => Post::exists([
 					'thr-parent-id' => $uriId,
 					'uid'           => $uid,
 					'origin'        => true,
@@ -142,6 +142,35 @@ class Status extends BaseFactory
 					'body'          => $count['reaction'],
 					'deleted'       => false,
 				]),
+				'url'        => null,
+				'static_url' => null,
+				'domain'     => null,
+			];
+		}
+
+		// Custom emoji reactions cannot be held in post-counts (the
+		// reaction column is varchar(4)), so they are aggregated from
+		// the reaction items instead — in the Fedibird shape (name
+		// without colons, url/static_url, and the emoji's home host in
+		// domain, null for this server's own emojis) that clients such
+		// as ZonePane and Milktea read.
+		foreach (Item::customEmojiReactions($uriId, $uid) as $custom) {
+			$host = Item::customEmojiHomeHost($custom['body']);
+			$emoji_reactions[] = [
+				'name'       => trim($custom['name'], ':'),
+				'count'      => $custom['count'],
+				'me'         => Post::exists([
+					'thr-parent-id' => $uriId,
+					'uid'           => $uid,
+					'origin'        => true,
+					'gravity'       => Item::GRAVITY_ACTIVITY,
+					'vid'           => Verb::getID(Activity::EMOJIREACT),
+					'body'          => $custom['body'],
+					'deleted'       => false,
+				]),
+				'url'        => $custom['url'],
+				'static_url' => $custom['url'],
+				'domain'     => (($host === '') || ($host === (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST))) ? null : $host,
 			];
 		}
 

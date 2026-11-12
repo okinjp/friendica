@@ -2604,6 +2604,44 @@ class Item
 	}
 
 	/**
+	 * Aggregates the custom emoji reactions on a post from the reaction
+	 * items in the given user's view of the post. Grouping is byte-exact
+	 * in PHP on purpose: the database collation equates most astral-plane
+	 * characters, so SQL grouping cannot be trusted for emoji.
+	 *
+	 * @return array<int, array{body: string, name: string, url: string, count: int}>
+	 */
+	public static function customEmojiReactions(int $uriId, int $uid): array
+	{
+		$rows = DBA::select('post-user-view', ['body'], [
+			'thr-parent-id' => $uriId,
+			'uid'           => $uid,
+			'gravity'       => self::GRAVITY_ACTIVITY,
+			'deleted'       => false,
+		]);
+
+		$grouped = [];
+		foreach (DBA::toArray($rows) as $row) {
+			$body = (string) ($row['body'] ?? '');
+			if ($body === '' || !self::isCustomEmojiReactionBody($body)) {
+				continue;
+			}
+			$grouped[$body] = ($grouped[$body] ?? 0) + 1;
+		}
+
+		$reactions = [];
+		foreach ($grouped as $body => $count) {
+			$parsed = self::parseCustomEmojiReactionBody($body);
+			if ($parsed === null) {
+				continue;
+			}
+			$reactions[] = ['body' => $body, 'name' => $parsed['name'], 'url' => $parsed['href'], 'count' => $count];
+		}
+
+		return $reactions;
+	}
+
+	/**
 	 * The home instance host of a custom-emoji reaction body.
 	 *
 	 * The icon URL inside the body is not always on the instance host
