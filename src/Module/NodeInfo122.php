@@ -69,6 +69,11 @@ class NodeInfo122 extends BaseModule
 
 		$nodeinfo['metadata']['explicitContent'] = $this->config->get('system', 'explicit_content', false) == true;
 
+		// Fedibird/kmyblue feature declaration: servers of that family
+		// check this list to decide whether a remote server supports
+		// emoji reactions.
+		$nodeinfo['metadata']['features'] = ['emoji_reaction'];
+
 		$this->response->setType(ICanCreateResponses::TYPE_JSON, 'application/json; charset=utf-8');
 		$this->response->addContent(json_encode($nodeinfo, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 	}

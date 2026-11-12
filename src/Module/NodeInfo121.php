@@ -51,6 +51,10 @@ class NodeInfo121 extends BaseModule
 			'metadata'          => [
 				'nodeName'        => $this->config->get('config', 'sitename'),
 				'nodeDescription' => $this->config->get('config', 'info'),
+				// Fedibird/kmyblue feature declaration: servers of that
+				// family check this list to decide whether a remote
+				// server supports emoji reactions.
+				'features'        => ['emoji_reaction'],
 			],
 		];
 
