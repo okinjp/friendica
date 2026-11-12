@@ -247,22 +247,30 @@ class Delivery
 			return $data;
 		}
 
-		$convert = function (array $activity): array {
+		$target_host = (string) parse_url($root, PHP_URL_HOST);
+		$convert = function (array $activity) use ($target_host): array {
 			if (!empty($activity['content'])) {
 				$activity['_misskey_reaction'] = $activity['content'];
 
 				// A custom emoji (content ":name:" plus an Emoji tag) is
-				// addressed to its home server as ":name@host:" (ride-along
-				// reaction). The host is the emoji's home instance, which
-				// is not necessarily the icon's host (Misskey serves files
-				// from a blob host). The Emoji tag itself is kept, so other
-				// Misskey-family servers can register the emoji from it.
+				// addressed to its home server as a ride-along reaction.
+				// The host is the emoji's home instance, which is not
+				// necessarily the icon's host (Misskey serves files from
+				// a blob host). Measured on Cheripia (2026-11-12): the
+				// ":name@<home host>:" form is NOT resolved to that
+				// server's own emoji by a remote actor (it fell back to
+				// ❤), while ":name@.:" — the form Misskey uses internally
+				// for its local emojis — is. So when the emoji's home is
+				// the target server itself, address it as "@.:"; for
+				// third servers keep ":name@<home host>:". The Emoji tag
+				// is kept either way.
 				if (preg_match('/^:[A-Za-z0-9_]+:$/', (string) $activity['content'])) {
 					foreach (($activity['tag'] ?? []) as $tag) {
 						if (($tag['type'] ?? '') === 'Emoji' && ($tag['name'] ?? '') === $activity['content'] && !empty($tag['icon']['url'])) {
 							$host = Item::customEmojiHomeHost('[emoji=' . $tag['icon']['url'] . ']' . $activity['content'] . '[/emoji]');
 							if ($host !== '') {
-								$activity['_misskey_reaction'] = substr((string) $activity['content'], 0, -1) . '@' . $host . ':';
+								$addressed = ($host === $target_host) ? '.' : $host;
+								$activity['_misskey_reaction'] = substr((string) $activity['content'], 0, -1) . '@' . $addressed . ':';
 							}
 							break;
 						}
