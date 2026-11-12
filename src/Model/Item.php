@@ -2603,6 +2603,42 @@ class Item
 		];
 	}
 
+	/**
+	 * The home instance host of a custom-emoji reaction body.
+	 *
+	 * The icon URL inside the body is not always on the instance host
+	 * (Misskey serves files from a separate blob host), while the
+	 * "name@host" form used for ride-along reactions needs the instance
+	 * host. The emoji's home is the instance of the user who first
+	 * brought it here, so a stored reaction with this body whose author
+	 * is not local gives the answer. Falls back to the icon's host.
+	 */
+	public static function customEmojiHomeHost(string $body): string
+	{
+		$parsed = self::parseCustomEmojiReactionBody($body);
+		if ($parsed === null) {
+			return '';
+		}
+
+		$own_host = (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST);
+		if ($parsed['host'] === $own_host) {
+			return $own_host;
+		}
+
+		foreach (Post::select(['author-id', 'body'], ['body' => $body, 'gravity' => self::GRAVITY_ACTIVITY, 'deleted' => false]) as $candidate) {
+			if (($candidate['body'] ?? '') !== $body) {
+				continue;
+			}
+			$contact = Contact::getById((int) $candidate['author-id'], ['url']);
+			$host    = !empty($contact['url']) ? (string) parse_url((string) $contact['url'], PHP_URL_HOST) : '';
+			if ($host !== '' && $host !== $own_host) {
+				return $host;
+			}
+		}
+
+		return $parsed['host'];
+	}
+
 	public static function performActivity(int $item_id, string $verb, int $uid, ?string $allow_cid = null, ?string $allow_gid = null, ?string $deny_cid = null, ?string $deny_gid = null, ?string $body = null): bool
 	{
 		if (empty($uid)) {

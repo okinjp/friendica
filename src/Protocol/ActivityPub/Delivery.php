@@ -252,15 +252,15 @@ class Delivery
 				$activity['_misskey_reaction'] = $activity['content'];
 
 				// A custom emoji (content ":name:" plus an Emoji tag) is
-				// addressed to its home server as ":name@host:" — the host
-				// of the original icon. That server then treats it as its
-				// own emoji (ride-along reaction). The Emoji tag itself is
-				// kept, so other Misskey-family servers can register the
-				// emoji from it as well.
+				// addressed to its home server as ":name@host:" (ride-along
+				// reaction). The host is the emoji's home instance, which
+				// is not necessarily the icon's host (Misskey serves files
+				// from a blob host). The Emoji tag itself is kept, so other
+				// Misskey-family servers can register the emoji from it.
 				if (preg_match('/^:[A-Za-z0-9_]+:$/', (string) $activity['content'])) {
 					foreach (($activity['tag'] ?? []) as $tag) {
 						if (($tag['type'] ?? '') === 'Emoji' && ($tag['name'] ?? '') === $activity['content'] && !empty($tag['icon']['url'])) {
-							$host = (string) parse_url((string) $tag['icon']['url'], PHP_URL_HOST);
+							$host = Item::customEmojiHomeHost('[emoji=' . $tag['icon']['url'] . ']' . $activity['content'] . '[/emoji]');
 							if ($host !== '') {
 								$activity['_misskey_reaction'] = substr((string) $activity['content'], 0, -1) . '@' . $host . ':';
 							}
