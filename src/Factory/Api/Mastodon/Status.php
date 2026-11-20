@@ -126,6 +126,10 @@ class Status extends BaseFactory
 		// Emoji reactions are aggregated per emoji in the post-counts,
 		// the same data the web frontend uses for its reaction display.
 		$emoji_reactions = [];
+		// One query for all of the viewer's own reactions on this post;
+		// the "me" flags below are byte-exact PHP lookups into this set
+		// (SQL equality equates distinct astral-plane emoji, audit F-9).
+		$own_reactions = Item::ownReactionBodies($uriId, $uid);
 		foreach (Post\Counts::get(['uri-id' => $uriId]) as $count) {
 			if (($count['verb'] != Activity::EMOJIREACT) || empty($count['reaction'])) {
 				continue;
@@ -133,15 +137,7 @@ class Status extends BaseFactory
 			$emoji_reactions[] = [
 				'name'       => $count['reaction'],
 				'count'      => (int) $count['count'],
-				'me'         => Post::exists([
-					'thr-parent-id' => $uriId,
-					'uid'           => $uid,
-					'origin'        => true,
-					'gravity'       => Item::GRAVITY_ACTIVITY,
-					'vid'           => Verb::getID(Activity::EMOJIREACT),
-					'body'          => $count['reaction'],
-					'deleted'       => false,
-				]),
+				'me'         => isset($own_reactions[$count['reaction']]),
 				'url'        => null,
 				'static_url' => null,
 				'domain'     => null,
@@ -159,15 +155,7 @@ class Status extends BaseFactory
 			$emoji_reactions[] = [
 				'name'       => trim($custom['name'], ':'),
 				'count'      => $custom['count'],
-				'me'         => Post::exists([
-					'thr-parent-id' => $uriId,
-					'uid'           => $uid,
-					'origin'        => true,
-					'gravity'       => Item::GRAVITY_ACTIVITY,
-					'vid'           => Verb::getID(Activity::EMOJIREACT),
-					'body'          => $custom['body'],
-					'deleted'       => false,
-				]),
+				'me'         => isset($own_reactions[$custom['body']]),
 				'url'        => $custom['url'],
 				'static_url' => $custom['url'],
 				'domain'     => (($host === '') || ($host === (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST))) ? null : $host,
