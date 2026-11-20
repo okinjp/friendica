@@ -2651,7 +2651,19 @@ class Item
 	 * brought it here, so a stored reaction with this body whose author
 	 * is not local gives the answer. Falls back to the icon's host.
 	 */
+	/** @var array<string, string> Memoized home hosts per reaction body (the first bringer of an emoji never changes, so this cannot go stale in any way that matters). */
+	private static array $customEmojiHomeHosts = [];
+
 	public static function customEmojiHomeHost(string $body): string
+	{
+		if (!isset(self::$customEmojiHomeHosts[$body])) {
+			self::$customEmojiHomeHosts[$body] = self::resolveCustomEmojiHomeHost($body);
+		}
+
+		return self::$customEmojiHomeHosts[$body];
+	}
+
+	private static function resolveCustomEmojiHomeHost(string $body): string
 	{
 		$parsed = self::parseCustomEmojiReactionBody($body);
 		if ($parsed === null) {
@@ -2663,18 +2675,72 @@ class Item
 			return $own_host;
 		}
 
+		// The scan itself stays unbounded on purpose: cutting it off
+		// could miss the first foreign bringer and change the result.
+		// What is compressed instead is the contact lookup — the
+		// candidates' contacts are fetched with a single query instead
+		// of one query per candidate (audit F-8).
+		$author_ids = [];
 		foreach (Post::select(['author-id', 'body'], ['body' => $body, 'gravity' => self::GRAVITY_ACTIVITY, 'deleted' => false]) as $candidate) {
 			if (($candidate['body'] ?? '') !== $body) {
 				continue;
 			}
-			$contact = Contact::getById((int) $candidate['author-id'], ['url']);
-			$host    = !empty($contact['url']) ? (string) parse_url((string) $contact['url'], PHP_URL_HOST) : '';
+			$author_ids[] = (int) $candidate['author-id'];
+		}
+
+		if (empty($author_ids)) {
+			return $parsed['host'];
+		}
+
+		$hosts = [];
+		foreach (DBA::toArray(DBA::select('contact', ['id', 'url'], ['id' => array_values(array_unique($author_ids))])) as $contact) {
+			$host = !empty($contact['url']) ? (string) parse_url((string) $contact['url'], PHP_URL_HOST) : '';
+			if ($host !== '') {
+				$hosts[(int) $contact['id']] = $host;
+			}
+		}
+
+		foreach ($author_ids as $author_id) {
+			$host = $hosts[$author_id] ?? '';
 			if ($host !== '' && $host !== $own_host) {
 				return $host;
 			}
 		}
 
 		return $parsed['host'];
+	}
+
+	/**
+	 * The bodies of the given user's own emoji reactions on a post, as
+	 * a set (body => true), fetched with a single query. Membership is
+	 * meant to be tested byte-exact in PHP: SQL equality cannot be
+	 * trusted for emoji under utf8mb4_general_ci, which equates most
+	 * astral-plane characters with each other (audit F-9).
+	 *
+	 * @return array<string, true>
+	 */
+	public static function ownReactionBodies(int $uriId, int $uid): array
+	{
+		$bodies = [];
+		if ($uid <= 0) {
+			return $bodies;
+		}
+
+		foreach (Post::select(['body'], [
+			'thr-parent-id' => $uriId,
+			'uid'           => $uid,
+			'origin'        => true,
+			'gravity'       => self::GRAVITY_ACTIVITY,
+			'vid'           => Verb::getID(Activity::EMOJIREACT),
+			'deleted'       => false,
+		]) as $row) {
+			$body = (string) ($row['body'] ?? '');
+			if ($body !== '') {
+				$bodies[$body] = true;
+			}
+		}
+
+		return $bodies;
 	}
 
 	public static function performActivity(int $item_id, string $verb, int $uid, ?string $allow_cid = null, ?string $allow_gid = null, ?string $deny_cid = null, ?string $deny_gid = null, ?string $body = null): bool
