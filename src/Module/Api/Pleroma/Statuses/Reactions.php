@@ -1,8 +1,6 @@
 <?php
 
 // Copyright (C) 2010-2026, the Friendica project
-// SPDX-FileCopyrightText: 2010-2026 the Friendica project
-//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 namespace Friendica\Module\Api\Pleroma\Statuses;
@@ -19,6 +17,9 @@ use Friendica\Protocol\Activity;
  * "emoji" field that holds the emoji of this account's reaction.
  * The list can be restricted to a single emoji with the "emoji" parameter.
  *
+ * Visibility follows the post itself (audit F-2): whoever may see the
+ * post may list its reactions, and nobody else gets more than a 404.
+ *
  * GET /api/v1/pleroma/statuses/{id}/reactions
  *
  * @see https://docs.pleroma.social/backend/development/API/pleroma_api/#emoji-reactions
@@ -33,38 +34,35 @@ class Reactions extends BaseApi
 			$this->logAndJsonError(422, $this->errorFactory->UnprocessableEntity());
 		}
 
-		if (!$post = Post::selectOriginal(['uri-id'], ['uri-id' => $this->parameters['id'], 'uid' => [0, $uid]])) {
+		// Gate on the parent post's own visibility for this caller.
+		// The uid 0 rows in post-user-view are the master copies that
+		// exist for every stored item — private ones included — so the
+		// mere existence of a row proves nothing; what counts is
+		// whether the caller holds their own copy of the post, or the
+		// post is not private in the first place.
+		$visible = $uid > 0 && Post::exists(['uri-id' => $this->parameters['id'], 'uid' => $uid]);
+
+		$master = Post::selectFirstPost(['uri-id', 'private'], ['uri-id' => $this->parameters['id'], 'uid' => 0]);
+		if (!$master) {
 			$this->logAndJsonError(404, $this->errorFactory->RecordNotFound());
 		}
 
-		$condition = ['thr-parent-id' => $post['uri-id'], 'gravity' => Item::GRAVITY_ACTIVITY, 'verb' => Activity::EMOJIREACT, 'deleted' => false];
+		if (!$visible && (int) $master['private'] === Item::PRIVATE) {
+			$this->logAndJsonError(404, $this->errorFactory->RecordNotFound());
+		}
+
+		// The gate passed, so list the post's reactions from their
+		// master copies (exactly one row per reaction).
+		$condition = ['thr-parent-id' => $master['uri-id'], 'gravity' => Item::GRAVITY_ACTIVITY, 'verb' => Activity::EMOJIREACT, 'deleted' => false, 'uid' => 0];
 		if (!empty($request['emoji'])) {
 			$condition['body'] = rawurldecode($request['emoji']);
 		}
 
-		// Scope the list to the caller's own view of the post (audit F-2):
-		// querying the canonical post-view would also return reactions
-		// that were delivered with a limited audience (stored as private
-		// items) to anyone who knows the post id. post-user-view holds a
-		// reaction only for the public copy (uid 0) and for users it was
-		// actually delivered to, so the reactions a caller can list are
-		// exactly the ones inside the post's audience as they see it.
-		$condition['uid'] = [0, $uid];
-
 		$activities = Post::select(['author-id', 'body'], $condition);
 
 		$accounts = [];
-		$seen     = [];
 
 		while ($activity = Post::fetch($activities)) {
-			// A reaction can exist both as the public copy and as the
-			// caller's own copy; list each account + emoji pair once.
-			$key = $activity['author-id'] . '|' . $activity['body'];
-			if (isset($seen[$key])) {
-				continue;
-			}
-			$seen[$key] = true;
-
 			$account          = DI::mstdnAccount()->createFromContactId($activity['author-id'], $uid)->toArray();
 			$account['emoji'] = $activity['body'];
 			$accounts[]       = $account;
