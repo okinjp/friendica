@@ -42,7 +42,7 @@ class Reactions extends BaseApi
 		// post is not private in the first place.
 		$visible = $uid > 0 && Post::exists(['uri-id' => $this->parameters['id'], 'uid' => $uid]);
 
-		$master = Post::selectFirstPost(['uri-id', 'private'], ['uri-id' => $this->parameters['id'], 'uid' => 0]);
+		$master = Post::selectFirst(['uri-id', 'private'], ['uri-id' => $this->parameters['id'], 'uid' => 0]);
 		if (!$master) {
 			$this->logAndJsonError(404, $this->errorFactory->RecordNotFound());
 		}
