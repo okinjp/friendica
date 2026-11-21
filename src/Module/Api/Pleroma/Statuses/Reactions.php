@@ -5,6 +5,7 @@
 
 namespace Friendica\Module\Api\Pleroma\Statuses;
 
+use Friendica\Content\Smilies;
 use Friendica\DI;
 use Friendica\Model\Item;
 use Friendica\Model\Post;
@@ -52,19 +53,32 @@ class Reactions extends BaseApi
 		}
 
 		// The gate passed, so list the post's reactions from their
-		// master copies (exactly one row per reaction).
-		$condition = ['thr-parent-id' => $master['uri-id'], 'gravity' => Item::GRAVITY_ACTIVITY, 'verb' => Activity::EMOJIREACT, 'deleted' => false, 'uid' => 0];
-		if (!empty($request['emoji'])) {
-			$condition['body'] = rawurldecode($request['emoji']);
-		}
+		// master copies (exactly one row per reaction). Reactions are
+		// recognised by their body, not only by the EmojiReact verb:
+		// reactions that arrived from Misskey-family servers are stored
+		// under the Like verb with the emoji as their body, and the
+		// Status factory and the web UI both aggregate them by body —
+		// this endpoint follows the same rule so all three agree.
+		$condition = ['thr-parent-id' => $master['uri-id'], 'gravity' => Item::GRAVITY_ACTIVITY, 'deleted' => false, 'uid' => 0];
+		$filter    = !empty($request['emoji']) ? rawurldecode($request['emoji']) : '';
 
-		$activities = Post::select(['author-id', 'body'], $condition);
+		$activities = Post::select(['author-id', 'body', 'verb'], $condition);
 
 		$accounts = [];
 
 		while ($activity = Post::fetch($activities)) {
+			$body = (string) $activity['body'];
+			if ($body === '' || ($filter !== '' && $body !== $filter)) {
+				continue;
+			}
+			$isReaction = Item::isCustomEmojiReactionBody($body)
+				|| $activity['verb'] === Activity::EMOJIREACT
+				|| (mb_strlen($body) === 1 && Smilies::isEmojiPost($body));
+			if (!$isReaction) {
+				continue;
+			}
 			$account          = DI::mstdnAccount()->createFromContactId($activity['author-id'], $uid)->toArray();
-			$account['emoji'] = $activity['body'];
+			$account['emoji'] = $body;
 			$accounts[]       = $account;
 		}
 
