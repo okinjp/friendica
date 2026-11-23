@@ -11,9 +11,13 @@ use Friendica\App\BaseURL;
 use Friendica\BaseDataTransferObject;
 use Friendica\Collection\Api\Mastodon\Fields;
 use Friendica\Content\Text\BBCode;
+use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Database\DBA;
+use Friendica\Database\DBStructure;
+use Friendica\DI;
 use Friendica\Model\Contact;
 use Friendica\Util\DateTimeFormat;
+use Friendica\Util\Images;
 use Friendica\Util\Proxy;
 
 /**
@@ -114,8 +118,12 @@ class Account extends BaseDataTransferObject
 		$lastItem             = $account['last-item'] ? DateTimeFormat::utc($account['last-item'], 'Y-m-d') : DBA::NULL_DATETIME;
 		$this->last_status_at = $lastItem != DBA::NULL_DATETIME ? DateTimeFormat::utc($lastItem, DateTimeFormat::JSON) : null;
 
-		// No custom emojis per account in Friendica
-		$this->emojis = [];
+		// Stock Friendica hardcodes no custom emojis per account.
+		// ien custom patch (core v2.10): resolve the custom emojis
+		// used in the display name so API clients that render names
+		// from account.emojis (ZonePane, kmyblue family, ...) can
+		// show them as images. See nameEmojis() below.
+		$this->emojis = self::nameEmojis($baseUrl, $account);
 		$this->fields = $fields->getArrayCopy();
 		$this->source = $source;
 	}
@@ -138,5 +146,134 @@ class Account extends BaseDataTransferObject
 		}
 
 		return $account;
+	}
+
+	/**
+	 * ien custom patch (core v2.10): the custom emojis used in this
+	 * account's display name, as Mastodon Emoji entities.
+	 *
+	 * Stock Friendica stores display names as raw text and discards
+	 * the Emoji tags on remote actors, so the icon URLs are resolved
+	 * on demand: local accounts from the tenpu_emojis addon registry
+	 * (when installed), remote accounts from the emoji list their
+	 * home instance publishes (Misskey family: POST /api/emojis;
+	 * Mastodon family: GET /api/v1/custom_emojis), cached per host
+	 * for an hour under the same key the addon uses. Names without
+	 * shortcodes — the vast majority — return immediately, and
+	 * anything unresolvable is simply omitted, leaving the name as
+	 * plain text exactly as stock Friendica serves it.
+	 *
+	 * @return Emoji[]
+	 */
+	private static function nameEmojis(BaseURL $baseUrl, array $account): array
+	{
+		$name = (string) ($account['name'] ?? '');
+		if (!preg_match_all('/:([^:\s]{1,80}):/u', $name, $matches)) {
+			return [];
+		}
+		$codes = array_values(array_unique($matches[1]));
+
+		$map = [];
+		if (str_starts_with((string) ($account['url'] ?? ''), $baseUrl . '/')) {
+			$map = self::localNameEmojiMap($baseUrl);
+		} else {
+			$host = (string) parse_url((string) ($account['url'] ?? ''), PHP_URL_HOST);
+			if ($host === '' && str_contains((string) ($account['addr'] ?? ''), '@')) {
+				$host = (string) substr(strrchr((string) $account['addr'], '@'), 1);
+			}
+			if ($host !== '') {
+				$map = self::homeNameEmojiMap($host);
+			}
+		}
+
+		$emojis = [];
+		foreach ($codes as $code) {
+			$url = $map[$code] ?? $map[str_replace('_', '', $code)] ?? null;
+			if ($url !== null) {
+				$emojis[] = new Emoji($code, $url);
+			}
+		}
+		return $emojis;
+	}
+
+	/** shortcode => icon URL from this server's tenpu_emojis registry. */
+	private static function localNameEmojiMap(BaseURL $baseUrl): array
+	{
+		$key    = 'tenpu_account_emojis:local';
+		$cached = DI::cache()->get($key);
+		if (is_array($cached)) {
+			return $cached;
+		}
+
+		$map = [];
+		if (DBStructure::existsTable('tenpu_emojis')) {
+			$rows = DBA::select('tenpu_emojis', ['shortcode', 'photo_rid'], []);
+			foreach (DBA::toArray($rows) as $row) {
+				$photo = DBA::selectFirst('photo', ['type'], ['resource-id' => $row['photo_rid'], 'scale' => 0]);
+				$ext   = DBA::isResult($photo) ? Images::getExtensionByMimeType($photo['type']) : '';
+				$map[(string) $row['shortcode']] = $baseUrl . '/photo/' . $row['photo_rid'] . '-0' . $ext;
+			}
+		}
+
+		DI::cache()->set($key, $map, Duration::HOUR);
+		return $map;
+	}
+
+	/** name => icon URL map published by a remote host (cached 1 hour). */
+	private static function homeNameEmojiMap(string $host): array
+	{
+		if (!preg_match('/^[A-Za-z0-9.-]+$/', $host)) {
+			return [];
+		}
+		// Same cache key/format as the tenpu_emojis addon (v1.7.0),
+		// so web and API resolution share one fetch per host.
+		$key    = 'tenpu_emojis:home_emojis:' . $host;
+		$cached = DI::cache()->get($key);
+		if (is_array($cached)) {
+			return $cached;
+		}
+
+		$map = [];
+		try {
+			$response = DI::httpClient()->post('https://' . $host . '/api/emojis', '{}', ['Content-Type' => 'application/json'], 10);
+			$data     = json_decode($response->getBody(), true);
+			if (isset($data['emojis']) && is_array($data['emojis'])) {
+				foreach ($data['emojis'] as $entry) {
+					if (is_array($entry) && !empty($entry['name']) && !empty($entry['url'])) {
+						$map[(string) $entry['name']] = (string) $entry['url'];
+					}
+				}
+			}
+		} catch (\Throwable $e) {
+			$map = [];
+		}
+
+		if (empty($map)) {
+			try {
+				$response = DI::httpClient()->get('https://' . $host . '/api/v1/custom_emojis', 10);
+				$data     = json_decode($response->getBody(), true);
+				if (is_array($data)) {
+					foreach ($data as $entry) {
+						if (is_array($entry) && !empty($entry['shortcode'])) {
+							$url = (string) ($entry['url'] ?? $entry['static_url'] ?? '');
+							if ($url !== '') {
+								$map[(string) $entry['shortcode']] = $url;
+							}
+						}
+					}
+				}
+			} catch (\Throwable $e) {
+				$map = [];
+			}
+		}
+
+		foreach ($map as $name => $url) {
+			if (!str_starts_with($url, 'https://') || preg_match('/[\s"\'<>]/', $url)) {
+				unset($map[$name]);
+			}
+		}
+
+		DI::cache()->set($key, $map, Duration::HOUR);
+		return $map;
 	}
 }
