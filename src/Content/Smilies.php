@@ -245,9 +245,19 @@ class Smilies
 				foreach ($prefixes[$c] as $word) {
 					$wlength = strlen((string) $word);
 					if (substr($subject, $i, $wlength) === $word) {
+						// Colon-wrapped shortcodes (:name:, the custom emoji
+						// form) are replaced even when glued to other text —
+						// e.g. Japanese, which has no spaces — matching
+						// Misskey/Mastodon behaviour. Classic text emoticons
+						// keep the boundary rule below. A neighbouring '/'
+						// still blocks replacement, so URL paths stay intact.
+						$colon_code = $wlength >= 3 && $word[0] === ':' && $word[$wlength - 1] === ':';
+						$prev_ok    = $i === 0 || ctype_space($subject[$i - 1]) || ctype_punct($subject[$i - 1])
+							|| ($colon_code && $subject[$i - 1] !== '/');
+						$next_ok    = $i + $wlength >= $slength || ctype_space($subject[$i + $wlength]) || ctype_punct($subject[$i + $wlength])
+							|| ($colon_code && $subject[$i + $wlength] !== '/');
 						// Check for boundaries
-						if (($i === 0 || ctype_space($subject[$i - 1]) || ctype_punct($subject[$i - 1]))
-							&& ($i + $wlength >= $slength || ctype_space($subject[$i + $wlength]) || ctype_punct($subject[$i + $wlength]))) {
+						if ($prev_ok && $next_ok) {
 							$result .= substr($subject, $processed, $i - $processed);
 							$result .= call_user_func($callback, $word, $words[$word]);
 							$i += $wlength;
