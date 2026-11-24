@@ -1583,6 +1583,7 @@ class Transmitter
 					$data['content'] = $custom['name'];
 					$data['tag']     = [[
 						'type' => 'Emoji',
+						'id'   => $custom['href'],
 						'name' => $custom['name'],
 						'icon' => [
 							'type' => 'Image',
