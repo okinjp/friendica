@@ -44,6 +44,30 @@ class EmojiReaction
 			&& ((mb_strlen((string) $item['body']) == 1) || self::isBody((string) $item['body']));
 	}
 
+	/**
+	 * Finds an existing reaction activity matching the given select
+	 * condition and the exact reaction body, or false.
+	 *
+	 * A user can react with several different emojis to the same
+	 * post, so an existing reaction only counts as "the same" when
+	 * the emoji matches, unlike like/dislike where the verb alone
+	 * identifies the activity. The emoji must not be matched in
+	 * SQL: under utf8mb4_general_ci MySQL considers most
+	 * astral-plane emoji equal to each other (measured: a stored
+	 * 🍵 matched a lookup for 🧡), so candidates are fetched
+	 * without the body condition and compared byte-exact in PHP.
+	 */
+	public static function findByBody(array $condition, string $body)
+	{
+		$candidates = Post::select(['id', 'guid', 'verb', 'body'], $condition);
+		foreach (is_iterable($candidates) ? $candidates : [] as $candidate) {
+			if (($candidate['body'] ?? '') === $body) {
+				return $candidate;
+			}
+		}
+		return false;
+	}
+
 	public static function isBody(string $body): bool
 	{
 		return (bool) preg_match('/^\[emoji=https?:\/\/[^\]]+\]:[A-Za-z0-9_]+:\[\/emoji\]$/', $body);
