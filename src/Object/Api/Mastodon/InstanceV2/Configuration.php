@@ -24,6 +24,8 @@ class Configuration extends BaseDataTransferObject
 	protected $media_attachments;
 	/** @var Polls */
 	protected $polls;
+	/** @var EmojiReactionsConfig (kmyblue extension, ien patch v2.13) */
+	protected $emoji_reactions;
 
 	/**
 	 * @param StatusesConfig $statuses
@@ -39,5 +41,6 @@ class Configuration extends BaseDataTransferObject
 		$this->statuses          = $statuses;
 		$this->media_attachments = $media_attachments;
 		$this->polls             = $polls;
+		$this->emoji_reactions   = new EmojiReactionsConfig();
 	}
 }
