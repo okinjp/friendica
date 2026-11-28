@@ -19,6 +19,7 @@ use Friendica\DI;
 use Friendica\Model\APContact;
 use Friendica\Model\Contact;
 use Friendica\Model\Item;
+use Friendica\Model\Post\EmojiReaction;
 use Friendica\Model\Photo;
 use Friendica\Model\Post;
 use Friendica\Model\Tag;
@@ -1578,7 +1579,7 @@ class Transmitter
 				// bodies use for remote emojis): it is sent with content ":name:"
 				// and an "Emoji" tag carrying the original icon, so the emoji's
 				// home server recognizes its own emoji (ride-along reaction).
-				$custom = Item::parseCustomEmojiReactionBody((string) $item['body']);
+				$custom = EmojiReaction::parseBody((string) $item['body']);
 				if ($custom !== null) {
 					$data['content'] = $custom['name'];
 					$data['tag']     = [[

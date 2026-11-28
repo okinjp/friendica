@@ -11,6 +11,7 @@ use Friendica\Content\Smilies;
 use Friendica\Database\DBA;
 use Friendica\DI;
 use Friendica\Model\Item;
+use Friendica\Model\Post\EmojiReaction;
 use Friendica\Model\Post;
 use Friendica\Module\BaseApi;
 
@@ -50,7 +51,7 @@ class EmojiUnreaction extends BaseApi
 			if ($body === '') {
 				continue;
 			}
-			if (Item::isCustomEmojiReactionBody($body) || ((mb_strlen($body) == 1) && Smilies::isEmojiPost($body))) {
+			if (EmojiReaction::isBody($body) || ((mb_strlen($body) == 1) && Smilies::isEmojiPost($body))) {
 				$bodies[$body] = true;
 			}
 		}
