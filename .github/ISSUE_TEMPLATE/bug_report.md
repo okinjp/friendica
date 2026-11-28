@@ -1,60 +1,43 @@
 ---
-name: Bug report
-about: Create a report to help us improve
+name: バグ報告
+about: 不具合の報告はこちら
 title: ''
-labels: Bug
+labels: bug
 assignees: ''
 
 ---
-<!--
-Please fill out this template with all the information you have. The more info you can provide the easier it will be to help you out or fix the problem you are seeing. For trouble with the UI don’t forget to add a screenshot or two. Please do your best!
-
-Please note that this template is only for bugs. Please use other templates in case of feature requests or support requests
-
-Lastly, be sure to preview your issue before saving. Thanks!
--->
-
-- [ ] I have searched open and closed issues for duplicates
 
 <!--
-  You can search all issues here
-  https://github.com/friendica/friendica/issues?utf8=%E2%9C%93&q=is%3Aissue
-  Replace [ ] with [X] once you've searched
+できるだけ情報を書いてもらえると、原因の特定が早くなります。
+画面の不具合のときは、スクリーンショットがあると助かります。
+英語で書いても大丈夫です（読むのに少し時間がかかります）。
 -->
 
-### Bug Description
+- [ ] 似た issue がないか、open / closed 両方を検索しました
 
-<!-- Give an overall summary of the issue. -->
+### 不具合の概要
 
-### Steps to Reproduce
+<!-- 何が起きたか、簡潔に -->
 
-<!-- Using bullet points, list the steps that reproduce the bug. -->
+### 再現手順
 
-1.  step one
-2.  step two
-3.  step three
+1. 
+2. 
+3. 
 
-Actual Result:
+### 期待する動作
 
-<!-- Describe the details of the buggy behaviour. -->
 
-Expected Result:
+### 実際の動作
 
-<!-- Describe in detail what the correct behavior should be. -->
 
-### Screenshots
+### 環境
 
-<!-- How to take screenshots on all OSes: https://www.take-a-screenshot.org/
-You can drag and drop images into this text box. -->
+- このフォークのバージョン / ブランチ: <!-- 例: 2026.08-rc -->
+- もとになっている上流 Friendica のバージョン: 
+- 関連するアドオン: <!-- custom_emojis / moderation_suite / なし -->
+- 上流の素の Friendica でも再現しますか: <!-- はい / いいえ / 未確認 -->
 
-### Platform Info
+### ログ・スクリーンショット
 
-Friendica Version:
-
-<!-- You can see Friendica’s version number at Help -> About this site -> Site/Friendica Version -->
-
-Friendica Source: 
-
-PHP version:
-
-SQL version:
+<!-- 個人情報・秘密情報（パスワードやトークン）は含めないでください -->
