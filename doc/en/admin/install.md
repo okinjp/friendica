@@ -76,7 +76,7 @@ This makes the software much easier to update.
 
 The Linux commands to clone the repository into a directory "mywebsite" would be
 ```sh
-git clone https://github.com/friendica/friendica.git -b stable mywebsite
+git clone https://github.com/okinjp/friendica.git -b stable mywebsite
 ```
 
 Get the addons by going into your website folder.
@@ -86,7 +86,7 @@ cd mywebsite
 
 Clone the addon repository (separately):
 ```sh
-git clone https://git.friendi.ca/friendica/friendica-addons.git -b stable addon
+git clone https://github.com/okinjp/friendica-addons.git -b stable addon
 ```
 
 Install the dependencies:
