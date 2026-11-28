@@ -32,6 +32,18 @@ upstream Friendica issues are tracked upstream.
   only name links, headers and the Mastodon API output resolve
   them.
 
+## Custom emojis addon: hook registration after a version switch
+
+- After switching a node from stock upstream back to this fork,
+  the custom_emojis addon can show as enabled while some of its
+  hooks are not registered (observed in the federation lab: 3 of
+  4 hooks missing, and registered emojis silently disappeared
+  from the API output, 42 -> 35 visible, while the registry data
+  itself was intact). Toggling the addon off and on again
+  (disable -> enable) restores the hooks; a plain re-enable does
+  not. If emojis seem missing after a version switch, toggle the
+  addon once.
+
 ## Returning to upstream
 
 - Switching a node from this fork back to the upstream release it
