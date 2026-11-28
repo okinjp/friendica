@@ -4,6 +4,9 @@
 
 blank_issues_enabled: true
 contact_links:
+  - name: このフォークについて
+    url: https://github.com/okinjp/friendica/blob/2026.08-rc/CONTRIBUTING-ien.md
+    about: フォークの目的と言語方針（日本語優先）はこちら
   - name: Friendica Community Support
     url: https://forum.friendi.ca/
-    about: Please ask and answer questions here.
+    about: Friendica 全般の質問はこちらにも（上流のフォーラムです）

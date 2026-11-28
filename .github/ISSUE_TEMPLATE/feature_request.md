@@ -1,22 +1,26 @@
 ---
-name: Feature request
-about: Suggest an idea for this project
+name: 機能リクエスト
+about: 追加・改善の提案はこちら
 title: ''
-labels: New Feature
+labels: enhancement
 assignees: ''
 
 ---
 
-### Is the feature request related to a problem? Please describe.
+<!-- 英語で書いても大丈夫です（読むのに少し時間がかかります）。 -->
 
-<!-- A clear and concise description of what the problem is. Like `I'm always frustrated when [...]`
+### 困っていること・背景
 
-### Describe the feature you'd like
+<!-- どんな場面で、何に困っているか -->
 
-<!-- A clear and concise description of what you want to happen. -->
+### 提案
 
-### Describe alternatives you've considered
+<!-- どうなってほしいか -->
 
-<!-- A clear and concise description of any alternative solutions or feature you've considered. -->
+### 代替案
 
-### Additional context
+<!-- ほかに考えられる方法があれば -->
+
+### 補足
+
+<!-- 参考リンクやスクリーンショットなど -->
