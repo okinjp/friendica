@@ -84,6 +84,8 @@ class Status extends BaseDataTransferObject
 	protected $emojis = [];
 	/** @var array - Akkoma extension, emoji reactions to this status */
 	protected $emoji_reactions = [];
+	/** @var int - kmyblue/Fedibird extension, total number of emoji reactions to this status */
+	protected $emoji_reactions_count = 0;
 	/** @var array - Pleroma extension, mirrors the emoji reactions */
 	protected $pleroma = [];
 	/** @var array|null */
@@ -162,6 +164,7 @@ class Status extends BaseDataTransferObject
 		$this->tags              = $reblogged ? [] : $tags;
 		$this->emojis            = $reblogged ? [] : ($emojis ?: []);
 		$this->emoji_reactions  = $reblogged ? [] : ($emoji_reactions ?? []);
+		$this->emoji_reactions_count = array_sum(array_map(fn(array $reaction) => (int) ($reaction['count'] ?? 0), $this->emoji_reactions));
 		$this->pleroma           = ['emoji_reactions' => $this->emoji_reactions];
 		$this->card              = $reblogged ? null : ($card->toArray() ?: null);
 		$this->poll              = $reblogged ? null : $poll;

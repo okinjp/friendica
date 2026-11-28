@@ -205,6 +205,42 @@ class EmojiReaction
 	 *
 	 * @return array<string, true>
 	 */
+	/**
+	 * Who reacted with what on a post, for the kmyblue/Fedibird
+	 * "account_ids" field: a map from the stored reaction body (the
+	 * emoji itself for Unicode reactions, the [emoji=…] form for
+	 * custom ones) to the reacting accounts' ids, as strings.
+	 *
+	 * @return array<string, string[]>
+	 */
+	public static function accountIds(int $uriId, int $uid): array
+	{
+		$rows = DBA::select('post-user-view', ['body', 'author-id'], [
+			'thr-parent-id' => $uriId,
+			'uid'           => $uid,
+			'gravity'       => Item::GRAVITY_ACTIVITY,
+			'deleted'       => false,
+		]);
+
+		$map = [];
+		foreach (DBA::toArray($rows) as $row) {
+			$body = (string) ($row['body'] ?? '');
+			if ($body === '') {
+				continue;
+			}
+			// Only emoji reactions carry a body in activity items:
+			// a single Unicode emoji or the custom-emoji storage form.
+			if (!self::isBody($body) && mb_strlen($body) > 2) {
+				continue;
+			}
+			$map[$body][(string) (int) ($row['author-id'] ?? 0)] = true;
+		}
+
+		// Account ids travel as strings in the Mastodon API; PHP turns
+		// numeric string array keys into ints, so cast them back.
+		return array_map(fn(array $ids) => array_map('strval', array_keys($ids)), $map);
+	}
+
 	public static function ownBodies(int $uriId, int $uid): array
 	{
 		$bodies = [];
