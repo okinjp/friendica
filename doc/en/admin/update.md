@@ -36,11 +36,11 @@ cd path/to/friendica/addon
 git pull
 ```
 
-The addon repository lives at [git.friendi.ca](https://git.friendi.ca/friendica/friendica-addons), the copy on GitHub can lag behind.
-If your addon tree was cloned from GitHub, switch it once:
+In this fork, the addon repository lives at [github.com/okinjp/friendica-addons](https://github.com/okinjp/friendica-addons) (upstream it lives at git.friendi.ca, whose copy on GitHub can lag behind).
+If your addon tree was cloned from upstream, switch it once:
 ```sh
 cd path/to/friendica/addon
-git remote set-url origin https://git.friendi.ca/friendica/friendica-addons.git
+git remote set-url origin https://github.com/okinjp/friendica-addons.git
 ```
 
 For both repositories:
