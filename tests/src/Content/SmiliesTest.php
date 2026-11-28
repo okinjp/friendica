@@ -187,8 +187,27 @@ class SmiliesTest extends FixtureTestCase
 				'body'     => ':face with hand over mouth:',
 			],
 			'mixed' => [
-				'expected' => '&#x1F525; &#x1F92D; invalid:hugging face: &#x1F917;',
+				'expected' => '&#x1F525; &#x1F92D; invalid&#x1F917; &#x1F917;',
 				'body'     => '⽕ :face with hand over mouth: invalid:hugging face: :hugging face:',
+			],
+			// Fork behaviour (core patch v2.11): colon-wrapped codes are
+			// replaced even when glued to other text, so a shortcode
+			// directly attached to Japanese text renders as an emoji.
+			'glued-colon-code' => [
+				'expected' => 'aaaa&#x1F917; bbbb',
+				'body'     => 'aaaa:hugging face: bbbb',
+			],
+			// A neighbouring '/' still blocks replacement, so codes
+			// inside URL paths stay untouched.
+			'glued-colon-code-slash' => [
+				'expected' => 'path/:hugging face:',
+				'body'     => 'path/:hugging face:',
+			],
+			// Classic emoticons keep the old boundary rule and are not
+			// replaced when glued to a letter.
+			'glued-emoticon' => [
+				'expected' => 'aaaa:-)',
+				'body'     => 'aaaa:-)',
 			],
 		];
 
@@ -270,7 +289,7 @@ class SmiliesTest extends FixtureTestCase
 			'mixed' => [
 				'expected'   => [],
 				'body'       => '⽕ :face with hand over mouth: invalid:hugging face: :hugging face:',
-				'normalized' => '&#x1F525; &#x1F92D; invalid:hugging face: &#x1F917;',
+				'normalized' => '&#x1F525; &#x1F92D; invalid&#x1F917; &#x1F917;',
 			],
 		];
 	}
