@@ -13,10 +13,10 @@ use Friendica\Collection\Api\Mastodon\Fields;
 use Friendica\Content\Text\BBCode;
 use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Database\DBA;
-use Friendica\Database\DBStructure;
 use Friendica\DI;
 use Friendica\Model\Contact;
 use Friendica\Util\DateTimeFormat;
+use Friendica\Util\CustomEmojiRegistry;
 use Friendica\Util\Images;
 use Friendica\Util\Proxy;
 
@@ -154,7 +154,7 @@ class Account extends BaseDataTransferObject
 	 *
 	 * Stock Friendica stores display names as raw text and discards
 	 * the Emoji tags on remote actors, so the icon URLs are resolved
-	 * on demand: local accounts from the tenpu_emojis addon registry
+	 * on demand: local accounts from the custom_emojis addon registry
 	 * (when installed), remote accounts from the emoji list their
 	 * home instance publishes (Misskey family: POST /api/emojis;
 	 * Mastodon family: GET /api/v1/custom_emojis), cached per host
@@ -196,23 +196,20 @@ class Account extends BaseDataTransferObject
 		return $emojis;
 	}
 
-	/** shortcode => icon URL from this server's tenpu_emojis registry. */
+	/** shortcode => icon URL from this server's custom emoji registry. */
 	private static function localNameEmojiMap(BaseURL $baseUrl): array
 	{
-		$key    = 'tenpu_account_emojis:local';
+		$key    = 'custom_emoji_registry:local';
 		$cached = DI::cache()->get($key);
 		if (is_array($cached)) {
 			return $cached;
 		}
 
 		$map = [];
-		if (DBStructure::existsTable('tenpu_emojis')) {
-			$rows = DBA::select('tenpu_emojis', ['shortcode', 'photo_rid'], []);
-			foreach (DBA::toArray($rows) as $row) {
-				$photo = DBA::selectFirst('photo', ['type'], ['resource-id' => $row['photo_rid'], 'scale' => 0]);
-				$ext   = DBA::isResult($photo) ? Images::getExtensionByMimeType($photo['type']) : '';
-				$map[(string) $row['shortcode']] = $baseUrl . '/photo/' . $row['photo_rid'] . '-0' . $ext;
-			}
+		foreach (CustomEmojiRegistry::photoRids() as $shortcode => $rid) {
+			$photo = DBA::selectFirst('photo', ['type'], ['resource-id' => $rid, 'scale' => 0]);
+			$ext   = DBA::isResult($photo) ? Images::getExtensionByMimeType($photo['type']) : '';
+			$map[$shortcode] = $baseUrl . '/photo/' . $rid . '-0' . $ext;
 		}
 
 		DI::cache()->set($key, $map, Duration::HOUR);
@@ -225,9 +222,9 @@ class Account extends BaseDataTransferObject
 		if (!preg_match('/^[A-Za-z0-9.-]+$/', $host)) {
 			return [];
 		}
-		// Same cache key/format as the tenpu_emojis addon (v1.7.0),
+		// Same cache key/format as the custom_emojis addon,
 		// so web and API resolution share one fetch per host.
-		$key    = 'tenpu_emojis:home_emojis:' . $host;
+		$key    = CustomEmojiRegistry::homeEmojisCacheKey($host);
 		$cached = DI::cache()->get($key);
 		if (is_array($cached)) {
 			return $cached;

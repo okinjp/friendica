@@ -9,11 +9,11 @@ namespace Friendica\Module\Api\Pleroma\Statuses;
 
 use Friendica\Content\Smilies;
 use Friendica\Database\DBA;
-use Friendica\Database\DBStructure;
 use Friendica\DI;
 use Friendica\Model\Item;
 use Friendica\Model\Post;
 use Friendica\Module\BaseApi;
+use Friendica\Util\CustomEmojiRegistry;
 use Friendica\Util\Images;
 
 /**
@@ -78,8 +78,8 @@ class Reaction extends BaseApi
 	 *   the self-contained "[emoji=<icon URL>]:name:[/emoji]" form. The
 	 *   icon URL is never taken from the client: it is reused from a
 	 *   reaction already present on the post (ride-along) or, for local
-	 *   emojis, from this server's registry (the tenpu_emojis table,
-	 *   when the addon provides it).
+	 *   emojis, from this server's registry (provided by the
+	 *   custom_emojis addon, when it is enabled).
 	 *
 	 * Returns null when the emoji cannot be resolved.
 	 */
@@ -122,15 +122,13 @@ class Reaction extends BaseApi
 			return null;
 		}
 
-		// This server's own registry (provided by the tenpu_emojis addon).
-		if (DBStructure::existsTable('tenpu_emojis')) {
-			$row = DBA::selectFirst('tenpu_emojis', ['photo_rid'], ['shortcode' => $name]);
-			if (DBA::isResult($row) && !empty($row['photo_rid'])) {
-				$photo = DBA::selectFirst('photo', ['type'], ['resource-id' => $row['photo_rid'], 'scale' => 0]);
-				$ext   = DBA::isResult($photo) ? Images::getExtensionByMimeType($photo['type']) : '';
-				$url   = (string) DI::baseUrl() . '/photo/' . $row['photo_rid'] . '-0' . $ext;
-				return '[emoji=' . $url . ']:' . $name . ':[/emoji]';
-			}
+		// This server's own registry (provided by the custom_emojis addon).
+		$rid = CustomEmojiRegistry::photoRid($name);
+		if ($rid !== null && $rid !== '') {
+			$photo = DBA::selectFirst('photo', ['type'], ['resource-id' => $rid, 'scale' => 0]);
+			$ext   = DBA::isResult($photo) ? Images::getExtensionByMimeType($photo['type']) : '';
+			$url   = (string) DI::baseUrl() . '/photo/' . $rid . '-0' . $ext;
+			return '[emoji=' . $url . ']:' . $name . ':[/emoji]';
 		}
 
 		return null;

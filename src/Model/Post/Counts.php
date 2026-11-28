@@ -34,7 +34,7 @@ class Counts
 			// Custom-emoji reactions are not counted in post-counts: its
 			// "reaction" column only fits a single character. They are
 			// aggregated from the stored reaction items where they are
-			// displayed instead (tenpu_emojis addon).
+			// displayed instead (custom_emojis addon).
 			return true;
 		}
 
