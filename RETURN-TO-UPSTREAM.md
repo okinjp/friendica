@@ -9,7 +9,7 @@ record of a supported, verified operation.
 
 Switching a node from this fork back to the upstream release it
 is based on is supported for that base version (verified live in
-a federation lab on 2026-11-28 with upstream 2026.08-rc):
+a test environment on 2026-11-28 with upstream 2026.08-rc):
 
 - No fork change alters the database structure
   (DB_UPDATE_VERSION is unchanged) and no fork data needs
@@ -39,7 +39,7 @@ a federation lab on 2026-11-28 with upstream 2026.08-rc):
 
 Upstream 2026.08-rc refuses to fetch private IP addresses by
 default (AddressPinningMiddleware). A node that federates with
-instances on private addresses (for example a test lab) needs
+instances on private addresses (for example a private test network) needs
 `system.allowed_internal_hosts` set accordingly, or remote
 follows and post resolution fail silently while delivery to
 already-known contacts keeps working.
