@@ -34,10 +34,17 @@ class MediaAttachmentsConfig extends BaseDataTransferObject
 	 */
 	public function __construct(array $supported_mime_types, int $image_size_limit, int $image_matrix_limit, int $media_size_limit)
 	{
+		// Some clients (e.g. the official Mastodon app) parse these
+		// limits as signed 32-bit ints. The value derived from PHP's
+		// upload_max_filesize can be exactly 2 GiB (2147483648), one
+		// past INT32_MAX, which makes such clients reject the whole
+		// instance response as "not a Mastodon server". Clamp the
+		// advertised limits to the int32 range; this only changes the
+		// advertised numbers, not the actual upload handling.
 		$this->supported_mime_types = $supported_mime_types;
-		$this->image_size_limit     = $image_size_limit;
+		$this->image_size_limit     = min($image_size_limit, 2147483647);
 		$this->image_matrix_limit   = $image_matrix_limit;
-		$this->video_size_limit     = $media_size_limit;
+		$this->video_size_limit     = min($media_size_limit, 2147483647);
 		$this->video_matrix_limit   = $image_matrix_limit;
 	}
 }
