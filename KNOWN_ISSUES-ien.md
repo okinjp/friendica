@@ -19,7 +19,7 @@ documented in `RETURN-TO-UPSTREAM.md`.
 ## Custom emojis
 
 - [Display names: auxiliary text lines still show raw custom emoji shortcodes](https://github.com/okinjp/friendica/issues/4)
-- custom_emojis: hooks can be missing after switching from stock upstream to the fork (issue to be filed on okinjp/friendica-addons; the registry data itself is intact and toggling the addon off and on restores the hooks)
+- [custom_emojis: hooks can be missing after switching from stock upstream to the fork](https://github.com/okinjp/friendica-addons/issues/1) (filed on the addons repository)
 
 ## Notes
 
