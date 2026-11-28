@@ -15,6 +15,8 @@ use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Database\DBA;
 use Friendica\DI;
 use Friendica\Model\Contact;
+use Friendica\Network\HTTPClient\Client\HttpClientAccept;
+use Friendica\Network\HTTPClient\Client\HttpClientOptions;
 use Friendica\Util\DateTimeFormat;
 use Friendica\Util\CustomEmojiRegistry;
 use Friendica\Util\Images;
@@ -233,7 +235,7 @@ class Account extends BaseDataTransferObject
 		$map = [];
 		try {
 			$response = DI::httpClient()->post('https://' . $host . '/api/emojis', '{}', ['Content-Type' => 'application/json'], 10);
-			$data     = json_decode($response->getBody(), true);
+			$data     = json_decode($response->getBodyString(), true);
 			if (isset($data['emojis']) && is_array($data['emojis'])) {
 				foreach ($data['emojis'] as $entry) {
 					if (is_array($entry) && !empty($entry['name']) && !empty($entry['url'])) {
@@ -241,14 +243,14 @@ class Account extends BaseDataTransferObject
 					}
 				}
 			}
-		} catch (\Throwable $e) {
+		} catch (\Throwable) {
 			$map = [];
 		}
 
 		if (empty($map)) {
 			try {
-				$response = DI::httpClient()->get('https://' . $host . '/api/v1/custom_emojis', 10);
-				$data     = json_decode($response->getBody(), true);
+				$response = DI::httpClient()->get('https://' . $host . '/api/v1/custom_emojis', HttpClientAccept::JSON, [HttpClientOptions::TIMEOUT => 10]);
+				$data     = json_decode($response->getBodyString(), true);
 				if (is_array($data)) {
 					foreach ($data as $entry) {
 						if (is_array($entry) && !empty($entry['shortcode'])) {
@@ -259,7 +261,7 @@ class Account extends BaseDataTransferObject
 						}
 					}
 				}
-			} catch (\Throwable $e) {
+			} catch (\Throwable) {
 				$map = [];
 			}
 		}

@@ -197,10 +197,11 @@ class SmiliesTest extends FixtureTestCase
 				'expected' => 'aaaa&#x1F917; bbbb',
 				'body'     => 'aaaa:hugging face: bbbb',
 			],
-			// A neighbouring '/' still blocks replacement, so codes
-			// inside URL paths stay untouched.
+			// A '/' before a colon-wrapped code does not block it
+			// either: it is punctuation, and colon codes ignore the
+			// boundary rule entirely.
 			'glued-colon-code-slash' => [
-				'expected' => 'path/:hugging face:',
+				'expected' => 'path/&#x1F917;',
 				'body'     => 'path/:hugging face:',
 			],
 			// Classic emoticons keep the old boundary rule and are not

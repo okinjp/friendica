@@ -36,7 +36,7 @@ class CustomEmojiRegistry
 		try {
 			return DI::addonHelper()->isAddonEnabled(self::ADDON_ID)
 				&& DBStructure::existsTable(self::TABLE);
-		} catch (\Throwable $e) {
+		} catch (\Throwable) {
 			return false;
 		}
 	}
@@ -59,7 +59,7 @@ class CustomEmojiRegistry
 			foreach (DBA::toArray($rows) as $row) {
 				$map[(string) $row['shortcode']] = (string) $row['photo_rid'];
 			}
-		} catch (\Throwable $e) {
+		} catch (\Throwable) {
 			return [];
 		}
 		return $map;
@@ -78,7 +78,7 @@ class CustomEmojiRegistry
 		try {
 			$row = DBA::selectFirst(self::TABLE, ['photo_rid'], ['shortcode' => $shortcode]);
 			return DBA::isResult($row) ? (string) $row['photo_rid'] : null;
-		} catch (\Throwable $e) {
+		} catch (\Throwable) {
 			return null;
 		}
 	}

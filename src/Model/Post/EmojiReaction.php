@@ -31,6 +31,19 @@ class EmojiReaction
 	 * "ride-along" reactions: the emoji's home server gets its own
 	 * emoji back and recognizes it.
 	 */
+	/**
+	 * Whether an activity item's content is worth storing: like,
+	 * dislike and emoji-react activities normally carry no content,
+	 * except when the body is a single Unicode emoji or a custom
+	 * emoji reaction body.
+	 */
+	public static function isContentBearingActivity(array $item): bool
+	{
+		return in_array($item['verb'] ?? '', [Activity::LIKE, Activity::DISLIKE, Activity::EMOJIREACT])
+			&& !empty($item['body'])
+			&& ((mb_strlen((string) $item['body']) == 1) || self::isBody((string) $item['body']));
+	}
+
 	public static function isBody(string $body): bool
 	{
 		return (bool) preg_match('/^\[emoji=https?:\/\/[^\]]+\]:[A-Za-z0-9_]+:\[\/emoji\]$/', $body);
@@ -106,9 +119,7 @@ class EmojiReaction
 
 	public static function homeHost(string $body): string
 	{
-		if (!isset(self::$homeHosts[$body])) {
-			self::$homeHosts[$body] = self::resolveHomeHost($body);
-		}
+		self::$homeHosts[$body] ??= self::resolveHomeHost($body);
 
 		return self::$homeHosts[$body];
 	}
@@ -131,7 +142,8 @@ class EmojiReaction
 		// candidates' contacts are fetched with a single query instead
 		// of one query per candidate (audit F-8).
 		$author_ids = [];
-		foreach (Post::select(['author-id', 'body'], ['body' => $body, 'gravity' => Item::GRAVITY_ACTIVITY, 'deleted' => false]) as $candidate) {
+		$candidates = Post::select(['author-id', 'body'], ['body' => $body, 'gravity' => Item::GRAVITY_ACTIVITY, 'deleted' => false]);
+		foreach (is_iterable($candidates) ? $candidates : [] as $candidate) {
 			if (($candidate['body'] ?? '') !== $body) {
 				continue;
 			}
@@ -176,14 +188,15 @@ class EmojiReaction
 			return $bodies;
 		}
 
-		foreach (Post::select(['body'], [
+		$rows = Post::select(['body'], [
 			'thr-parent-id' => $uriId,
 			'uid'           => $uid,
 			'origin'        => true,
 			'gravity'       => Item::GRAVITY_ACTIVITY,
 			'vid'           => Verb::getID(Activity::EMOJIREACT),
 			'deleted'       => false,
-		]) as $row) {
+		]);
+		foreach (is_iterable($rows) ? $rows : [] as $row) {
 			$body = (string) ($row['body'] ?? '');
 			if ($body !== '') {
 				$bodies[$body] = true;
