@@ -2693,20 +2693,7 @@ class Item
 			'author-id' => $author_id, 'uid' => $uid, 'thr-parent-id' => $uri_id,
 		];
 		if ($activity === Activity::EMOJIREACT) {
-			// A user can react with several different emojis to the same post.
-			// An existing reaction only counts as "the same" when the emoji matches,
-			// unlike like/dislike where the verb alone identifies the activity.
-			// The emoji must not be matched in SQL: under utf8mb4_general_ci
-			// MySQL considers most astral-plane emoji equal to each other
-			// (measured: a stored 🍵 matched a lookup for 🧡), so candidates
-			// are fetched without the body and compared byte-exact in PHP.
-			$like_item = false;
-			foreach (Post::select(['id', 'guid', 'verb', 'body'], $condition) as $candidate) {
-				if (($candidate['body'] ?? '') === $body) {
-					$like_item = $candidate;
-					break;
-				}
-			}
+			$like_item = EmojiReaction::findByBody($condition, (string) $body);
 		} else {
 			$like_item = Post::selectFirst(['id', 'guid', 'verb'], $condition);
 		}
