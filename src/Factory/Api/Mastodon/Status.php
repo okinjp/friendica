@@ -18,6 +18,7 @@ use Friendica\Database\DBA;
 use Friendica\DI;
 use Friendica\Event\ArrayFilterEvent;
 use Friendica\Model\Item;
+use Friendica\Model\Post\EmojiReaction;
 use Friendica\Model\Mail;
 use Friendica\Model\Post;
 use Friendica\Model\Verb;
@@ -129,7 +130,7 @@ class Status extends BaseFactory
 		// One query for all of the viewer's own reactions on this post;
 		// the "me" flags below are byte-exact PHP lookups into this set
 		// (SQL equality equates distinct astral-plane emoji, audit F-9).
-		$own_reactions = Item::ownReactionBodies($uriId, $uid);
+		$own_reactions = EmojiReaction::ownBodies($uriId, $uid);
 		foreach (Post\Counts::get(['uri-id' => $uriId]) as $count) {
 			if (($count['verb'] != Activity::EMOJIREACT) || empty($count['reaction'])) {
 				continue;
@@ -150,8 +151,8 @@ class Status extends BaseFactory
 		// without colons, url/static_url, and the emoji's home host in
 		// domain, null for this server's own emojis) that clients such
 		// as ZonePane and Milktea read.
-		foreach (Item::customEmojiReactions($uriId, $uid) as $custom) {
-			$host = Item::customEmojiHomeHost($custom['body']);
+		foreach (EmojiReaction::aggregate($uriId, $uid) as $custom) {
+			$host = EmojiReaction::homeHost($custom['body']);
 			$emoji_reactions[] = [
 				'name'       => trim($custom['name'], ':'),
 				'count'      => $custom['count'],

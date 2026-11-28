@@ -30,7 +30,7 @@ class Counts
 			return true;
 		}
 
-		if ($body && Item::isCustomEmojiReactionBody($body)) {
+		if ($body && EmojiReaction::isBody($body)) {
 			// Custom-emoji reactions are not counted in post-counts: its
 			// "reaction" column only fits a single character. They are
 			// aggregated from the stored reaction items where they are

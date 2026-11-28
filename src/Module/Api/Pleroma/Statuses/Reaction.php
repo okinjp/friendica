@@ -11,6 +11,7 @@ use Friendica\Content\Smilies;
 use Friendica\Database\DBA;
 use Friendica\DI;
 use Friendica\Model\Item;
+use Friendica\Model\Post\EmojiReaction;
 use Friendica\Model\Post;
 use Friendica\Module\BaseApi;
 use Friendica\Util\CustomEmojiRegistry;
@@ -108,11 +109,11 @@ class Reaction extends BaseApi
 		$isLocal = ($domain === null) || ($domain === '.') || ($domain === $ownHost);
 
 		// Ride-along: reuse a reaction already present on this post.
-		foreach (Item::customEmojiReactions($uriId, $uid) as $existing) {
+		foreach (EmojiReaction::aggregate($uriId, $uid) as $existing) {
 			if (trim($existing['name'], ':') !== $name) {
 				continue;
 			}
-			if (!$isLocal && (Item::customEmojiHomeHost($existing['body']) !== $domain)) {
+			if (!$isLocal && (EmojiReaction::homeHost($existing['body']) !== $domain)) {
 				continue;
 			}
 			return $existing['body'];

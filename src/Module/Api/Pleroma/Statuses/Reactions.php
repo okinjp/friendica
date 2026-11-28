@@ -8,6 +8,7 @@ namespace Friendica\Module\Api\Pleroma\Statuses;
 use Friendica\Content\Smilies;
 use Friendica\DI;
 use Friendica\Model\Item;
+use Friendica\Model\Post\EmojiReaction;
 use Friendica\Model\Post;
 use Friendica\Module\BaseApi;
 use Friendica\Protocol\Activity;
@@ -71,7 +72,7 @@ class Reactions extends BaseApi
 			if ($body === '' || ($filter !== '' && $body !== $filter)) {
 				continue;
 			}
-			$isReaction = Item::isCustomEmojiReactionBody($body)
+			$isReaction = EmojiReaction::isBody($body)
 				|| $activity['verb'] === Activity::EMOJIREACT
 				|| (mb_strlen($body) === 1 && Smilies::isEmojiPost($body));
 			if (!$isReaction) {
