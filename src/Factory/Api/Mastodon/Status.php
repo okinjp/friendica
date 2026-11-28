@@ -131,17 +131,22 @@ class Status extends BaseFactory
 		// the "me" flags below are byte-exact PHP lookups into this set
 		// (SQL equality equates distinct astral-plane emoji, audit F-9).
 		$own_reactions = EmojiReaction::ownBodies($uriId, $uid);
+		// Who reacted with what, for the kmyblue/Fedibird "account_ids"
+		// field; keyed by the stored reaction body (the emoji itself for
+		// Unicode reactions, the [emoji=…] form for custom ones).
+		$reaction_accounts = EmojiReaction::accountIds($uriId, $uid);
 		foreach (Post\Counts::get(['uri-id' => $uriId]) as $count) {
 			if (($count['verb'] != Activity::EMOJIREACT) || empty($count['reaction'])) {
 				continue;
 			}
 			$emoji_reactions[] = [
-				'name'       => $count['reaction'],
-				'count'      => (int) $count['count'],
-				'me'         => isset($own_reactions[$count['reaction']]),
-				'url'        => null,
-				'static_url' => null,
-				'domain'     => null,
+				'name'        => $count['reaction'],
+				'count'       => (int) $count['count'],
+				'me'          => isset($own_reactions[$count['reaction']]),
+				'url'         => null,
+				'static_url'  => null,
+				'domain'      => null,
+				'account_ids' => $reaction_accounts[$count['reaction']] ?? [],
 			];
 		}
 
@@ -154,12 +159,13 @@ class Status extends BaseFactory
 		foreach (EmojiReaction::aggregate($uriId, $uid) as $custom) {
 			$host = EmojiReaction::homeHost($custom['body']);
 			$emoji_reactions[] = [
-				'name'       => trim($custom['name'], ':'),
-				'count'      => $custom['count'],
-				'me'         => isset($own_reactions[$custom['body']]),
-				'url'        => $custom['url'],
-				'static_url' => $custom['url'],
-				'domain'     => (($host === '') || ($host === (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST))) ? null : $host,
+				'name'        => trim($custom['name'], ':'),
+				'count'       => $custom['count'],
+				'me'          => isset($own_reactions[$custom['body']]),
+				'url'         => $custom['url'],
+				'static_url'  => $custom['url'],
+				'domain'      => (($host === '') || ($host === (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST))) ? null : $host,
+				'account_ids' => $reaction_accounts[$custom['body']] ?? [],
 			];
 		}
 
