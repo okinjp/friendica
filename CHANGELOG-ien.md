@@ -33,8 +33,7 @@ Version 2026.08-rc (based on upstream 2026.08-rc, 371ac31)
   Custom emojis
     Fixed colon-wrapped custom emoji shortcodes glued directly to
       other text (for example Japanese) not rendering in post
-      bodies; classic emoticons keep the old boundary rule and
-      classic emoticons keep the old boundary rule [okinjp]
+      bodies; classic emoticons keep the old boundary rule [okinjp]
     Filled the Mastodon API Account `emojis` field from custom
       emoji shortcodes used in display names, resolved from the
       local registry or the account's home instance [okinjp]
