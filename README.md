@@ -1,30 +1,61 @@
-Friendica - your open and free social network
+Friendica（okinjp フォーク）
 =============================================
 
-Welcome to the free social web. Friendica is a platform for decentralised social communication linking to other independent social and corporate services.
+これは、分散型ソーシャルプラットフォーム [Friendica](https://friendi.ca)
+のフォークです。上流（friendica/friendica）に、絵文字リアクションと
+カスタム絵文字の対応を加え、日本語コミュニティのためのフォークとして
+整備しています。現在、公開サーバーは ien のみです。
 
-Friendica connects you to a federated communications network of thousands of servers called the Fediverse.
-Through various protocols you can interact with anyone on [Friendica]( https://friendi.ca), [Mastodon](https://joinmastodon.org), [Lemmy](https://join-lemmy.org/), [Diaspora](https://diasporafoundation.org), [Misskey](https://join.misskey.page), [Peertube](https://joinpeertube.org/), [Pixelfed](https://pixelfed.org/), [Pleroma](https://pleroma.social) and many more.
-Receiving content from Tumblr, WordPress and RSS is also possible.
-Friendica allows to import and mirror your content via add-ons such as ITTT and Buffer.
-You can control the privacy scope of your content.
+保守は okinjp が行います。このフォークの Issue と PR は日本語優先
+です（英語も受け入れます）。方針の詳細は `CONTRIBUTING-ien.md` を
+見てください。
 
-Being part of the Fediverse allows you to be free from data-harvesting corporations.
-Enjoy open social communication, independent of any specific provider.
+上流の README（英語）はこちら:
+https://github.com/friendica/friendica
 
-[Join Friendica](https://dir.friendica.social/servers) today or set up [your own Friendica instance](doc/en/admin/install.md).
+このフォークの追加・変更
+---------------------------------------------
 
-### Friendica on desktop
+- 絵文字リアクション: Unicode 絵文字とカスタム絵文字で投稿に
+  リアクションできます。Mastodon API の `emoji_reactions` や
+  Fedibird 系の互換形式に対応します
+- カスタム絵文字: 表示名や投稿中の短縮コードを、登録した絵文字で
+  解決します（アドオン `custom_emojis` と組み合わせて使います）
+- その他の差分は `CHANGELOG-ien.md` にまとめています
 
-![Frio theme in desktop browser](images/screenshots/friendica-2023-12-frio-desktop.png?raw=true "Frio theme in desktop browser")
+アドオン（カスタム絵文字、モデレーションスイート）は companion
+リポジトリ okinjp/friendica-addons にあります。
 
-### Friendica on mobile
+ドキュメント
+---------------------------------------------
 
-<p float="left">
-<img src="images/screenshots/friendica-2023-10-frio-mobile-timeline-dark-blue.png" width="370" alt="frio on mobile, dark color scheme">
-<img src="images/screenshots/friendica-2023-10-frio-mobile-options-light-blue.png" width="370" alt="frio on mobile, light color scheme">
-</p>
+- `CONTRIBUTING-ien.md` — このフォークについて、言語方針
+- `CHANGELOG-ien.md` — 上流との差分の履歴
+- `doc-ien/KNOWN_ISSUES-ien.md` — 既知の問題（索引。本体は GitHub Issue）
+- `doc-ien/RETURN-TO-UPSTREAM.md` — 上流との切り替えについて
+- `doc/` — 上流のドキュメント（インストール手順など）
 
-## Endorsements
+導入
+---------------------------------------------
 
-- Friendica is listed on [![Awesome Humane Tech](images/humane-tech-badge.svg)](https://codeberg.org/teaserbot-labs/delightful-humane-design) in the [Fediverse category](https://codeberg.org/teaserbot-labs/delightful-humane-design#fediverse).
+通常の Friendica と同じ手順です。clone 先をこのフォーク（と、
+必要ならアドオン側フォーク）に向ける点だけが違います。手順の
+詳細は `doc/Install.md` を見てください。
+
+上流との関係
+---------------------------------------------
+
+- 土台は上流の 2026.08-rc です。安定版が出たら、土台を安定版に
+  移します
+- 保守範囲は、上流の取り込み（脆弱性修正を含む）と、追加した
+  機能の修正です
+- データベース構造は変更していません。上流への切り戻しも可能で、
+  手順と検証結果は `doc-ien/RETURN-TO-UPSTREAM.md` にあります
+- 上流への提案は英語で行います
+
+ライセンス
+---------------------------------------------
+
+Friendica 本体は GNU Affero General Public License（AGPL）です。
+`LICENSE` を見てください。このフォーク独自のドキュメントは
+各ファイルの `.license` 側ファイルに従います。
