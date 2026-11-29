@@ -17,7 +17,7 @@ use Friendica\Module\Api\Pleroma\Statuses\Reaction;
  *
  * Shares the DELETE implementation (and its return value, the
  * updated status) via the Pleroma-style base class.
- * ien patch, core v2.17.
+ * ien patch, core v2.18.
  */
 class EmojiUnreact extends Reaction
 {
