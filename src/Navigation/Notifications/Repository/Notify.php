@@ -822,6 +822,17 @@ class Notify extends BaseRepository
 						break;
 				}
 			}
+
+			if ($params['verb'] == Activity::EMOJIREACT) {
+				switch ($Notification->type) {
+					case Model\Post\UserNotification::TYPE_DIRECT_COMMENT:
+						$subject = $l10n->t('%1$s %2$s reacted to your post #%3$d', $subjectPrefix, $contact['name'], $item['parent']);
+						break;
+					case Model\Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT:
+						$subject = $l10n->t('%1$s %2$s reacted to your comment on #%3$d', $subjectPrefix, $contact['name'], $item['parent']);
+						break;
+				}
+			}
 		}
 
 		$msg = $this->notification->getMessageFromNotification($Notification);

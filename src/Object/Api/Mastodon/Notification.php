@@ -32,14 +32,18 @@ class Notification extends BaseDataTransferObject
 	 * - quoted_update  = A status you have quoted has been edited
 	 * - status         = Someone you enabled notifications for has posted a status
 	 * - update         = A status you boosted with has been edited
+	 *
+	 * Fedibird/kmyblue extension:
+	 * - emoji_reaction = Someone reacted with an emoji to one of your statuses
 	 */
-	public const TYPE_FOLLOW       = 'follow';
-	public const TYPE_INTRODUCTION = 'follow_request';
-	public const TYPE_MENTION      = 'mention';
-	public const TYPE_RESHARE      = 'reblog';
-	public const TYPE_LIKE         = 'favourite';
-	public const TYPE_POLL         = 'poll';
-	public const TYPE_POST         = 'status';
+	public const TYPE_FOLLOW         = 'follow';
+	public const TYPE_INTRODUCTION   = 'follow_request';
+	public const TYPE_MENTION        = 'mention';
+	public const TYPE_RESHARE        = 'reblog';
+	public const TYPE_LIKE           = 'favourite';
+	public const TYPE_POLL           = 'poll';
+	public const TYPE_POST           = 'status';
+	public const TYPE_EMOJI_REACTION = 'emoji_reaction';
 
 	/** @var string */
 	protected $id;
@@ -53,6 +57,8 @@ class Notification extends BaseDataTransferObject
 	protected $account;
 	/** @var array|null */
 	protected $status = null;
+	/** @var array|null The reaction emoji, emoji_reaction type only (kmyblue shape) */
+	protected $emoji_reaction = null;
 
 	/**
 	 * Creates a notification record
@@ -66,6 +72,7 @@ class Notification extends BaseDataTransferObject
 		?Account $account = null,
 		?Status $status = null,
 		bool $dismissed = false,
+		?array $emoji_reaction = null,
 	) {
 		$this->id         = (string) $id;
 		$this->type       = $type;
@@ -75,6 +82,10 @@ class Notification extends BaseDataTransferObject
 
 		if (!empty($status)) {
 			$this->status = $status->toArray();
+		}
+
+		if (!empty($emoji_reaction)) {
+			$this->emoji_reaction = $emoji_reaction;
 		}
 	}
 
@@ -89,6 +100,10 @@ class Notification extends BaseDataTransferObject
 
 		if (!$notification['status']) {
 			unset($notification['status']);
+		}
+
+		if (!$notification['emoji_reaction']) {
+			unset($notification['emoji_reaction']);
 		}
 
 		return $notification;

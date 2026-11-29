@@ -36,11 +36,12 @@ class Subscription extends BaseDataTransferObject
 		$this->id       = (string) $subscription['id'];
 		$this->endpoint = $subscription['endpoint'];
 		$this->alerts   = [
-			Notification::TYPE_FOLLOW  => (bool) $subscription[Notification::TYPE_FOLLOW],
-			Notification::TYPE_LIKE    => (bool) $subscription[Notification::TYPE_LIKE],
-			Notification::TYPE_RESHARE => (bool) $subscription[Notification::TYPE_RESHARE],
-			Notification::TYPE_MENTION => (bool) $subscription[Notification::TYPE_MENTION],
-			Notification::TYPE_POLL    => (bool) $subscription[Notification::TYPE_POLL],
+			Notification::TYPE_FOLLOW         => (bool) $subscription[Notification::TYPE_FOLLOW],
+			Notification::TYPE_LIKE           => (bool) $subscription[Notification::TYPE_LIKE],
+			Notification::TYPE_RESHARE        => (bool) $subscription[Notification::TYPE_RESHARE],
+			Notification::TYPE_MENTION        => (bool) $subscription[Notification::TYPE_MENTION],
+			Notification::TYPE_POLL           => (bool) $subscription[Notification::TYPE_POLL],
+			Notification::TYPE_EMOJI_REACTION => (bool) ($subscription[Notification::TYPE_EMOJI_REACTION] ?? false),
 		];
 
 		$this->server_key = $vapid;

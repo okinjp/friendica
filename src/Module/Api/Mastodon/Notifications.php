@@ -88,8 +88,16 @@ class Notifications extends BaseApi
 
 		if (in_array(Notification::TYPE_LIKE, $request['exclude_types'])) {
 			$condition = DBA::mergeConditions($condition, [
-				"(NOT `vid` IN (?, ?, ?) OR NOT `type` IN (?, ?))",
-				Verb::getID(Activity::LIKE), Verb::getID(Activity::DISLIKE), Verb::getID(Activity::EMOJIREACT),
+				"(NOT `vid` IN (?, ?) OR NOT `type` IN (?, ?))",
+				Verb::getID(Activity::LIKE), Verb::getID(Activity::DISLIKE),
+				Post\UserNotification::TYPE_DIRECT_COMMENT, Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT,
+			]);
+		}
+
+		if (in_array(Notification::TYPE_EMOJI_REACTION, $request['exclude_types'])) {
+			$condition = DBA::mergeConditions($condition, [
+				"(NOT `vid` IN (?) OR NOT `type` IN (?, ?))",
+				Verb::getID(Activity::EMOJIREACT),
 				Post\UserNotification::TYPE_DIRECT_COMMENT, Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT,
 			]);
 		}
