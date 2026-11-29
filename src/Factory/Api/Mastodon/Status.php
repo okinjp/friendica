@@ -12,6 +12,7 @@ use Friendica\Content\ContactSelector;
 use Friendica\Content\Item as ContentItem;
 use Friendica\Content\Smilies;
 use Friendica\Content\Text\BBCode;
+use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Core\Protocol;
 use Friendica\Database\Database;
 use Friendica\Database\DBA;
@@ -157,16 +158,27 @@ class Status extends BaseFactory
 		// domain, null for this server's own emojis) that clients such
 		// as ZonePane and Milktea read.
 		foreach (EmojiReaction::aggregate($uriId, $uid) as $custom) {
-			$host = EmojiReaction::homeHost($custom['body']);
-			$emoji_reactions[] = [
-				'name'        => trim($custom['name'], ':'),
-				'count'       => $custom['count'],
-				'me'          => isset($own_reactions[$custom['body']]),
-				'url'         => $custom['url'],
-				'static_url'  => $custom['url'],
-				'domain'      => (($host === '') || ($host === (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST))) ? null : $host,
-				'account_ids' => $reaction_accounts[$custom['body']] ?? [],
+			$host  = EmojiReaction::homeHost($custom['body']);
+			$entry = [
+				'name'       => trim($custom['name'], ':'),
+				'count'      => $custom['count'],
+				'me'         => isset($own_reactions[$custom['body']]),
+				'url'        => $custom['url'],
+				'static_url' => $custom['url'],
+				'domain'     => (($host === '') || ($host === (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST))) ? null : $host,
 			];
+			// kmyblue also reports the icon's pixel size (width /
+			// height, on custom entries only — Unicode entries
+			// carry neither), which clients need in order to lay
+			// out wide emoji without distortion. Measured once per
+			// icon URL and cached; omitted when unmeasurable.
+			$dimensions = $this->customEmojiDimensions($custom['url']);
+			if ($dimensions !== null) {
+				$entry['width']  = $dimensions[0];
+				$entry['height'] = $dimensions[1];
+			}
+			$entry['account_ids'] = $reaction_accounts[$custom['body']] ?? [];
+			$emoji_reactions[]    = $entry;
 		}
 
 		$origin_like = $count_like > 0 && Post::exists([
@@ -323,6 +335,47 @@ class Status extends BaseFactory
 		$friendica       = new FriendicaExtension($item['title'] ?? '', $item['changed'], $item['commented'], $item['received'], $counts->dislikes, $origin_dislike, $network, $platform, $version, $sitename, $delivery_data, $visibility_data, BBCode::convertForUriId($item['uri-id'], $item['body'], BBCode::EXTERNAL));
 
 		return new \Friendica\Object\Api\Mastodon\Status($item, $account, $counts, $userAttributes, $sensitive, $application, $mentions, $tags, $card, $attachments, $in_reply, $reshare, $friendica, $quote, $poll, $emojis, $emoji_reactions);
+	}
+
+	/**
+	 * Pixel dimensions of a custom emoji icon, measured from the
+	 * image itself — this server's photos and remote icons alike,
+	 * since the icon URL is all a ride-along reaction carries.
+	 * Cached per URL for a month (the content behind an emoji URL
+	 * does not change in practice); failures are cached as empty
+	 * so a dead host is not refetched for every status.
+	 *
+	 * @return array{0: int, 1: int}|null [width, height], or null
+	 *                                    when unmeasurable
+	 */
+	public function customEmojiDimensions(string $url): ?array
+	{
+		if (!str_starts_with($url, 'https://') && !str_starts_with($url, 'http://')) {
+			return null;
+		}
+
+		$key    = 'mstdn_status_emoji_dimensions:' . md5($url);
+		$cached = DI::cache()->get($key);
+		if (is_array($cached)) {
+			return $cached === [] ? null : $cached;
+		}
+
+		$dimensions = null;
+		try {
+			$response = DI::httpClient()->get($url, 10);
+			$data     = $response->getBody();
+			if (($data !== '') && (strlen($data) <= 4194304)) {
+				$size = @getimagesizefromstring($data);
+				if (($size !== false) && ($size[0] > 0) && ($size[1] > 0)) {
+					$dimensions = [(int) $size[0], (int) $size[1]];
+				}
+			}
+		} catch (\Throwable $e) {
+			$dimensions = null;
+		}
+
+		DI::cache()->set($key, $dimensions ?? [], Duration::MONTH);
+		return $dimensions;
 	}
 
 	/**
