@@ -21,7 +21,7 @@ use Friendica\Module\Api\Pleroma\Statuses\Reaction;
  * path differs. Clients (ZonePane, Milktea, …) detect support through
  * the "emoji_reaction" entry in the instance's fedibird_capabilities.
  * kmyblue routes all of the write forms above to the same create
- * operation, so the POST forms (ien patch, core v2.17) share the PUT
+ * operation, so the POST forms (ien patch, core v2.18) share the PUT
  * implementation as well, including its return value (the updated
  * status) and its errors (422 for an unresolvable emoji, 404 for an
  * unknown or invisible status).
