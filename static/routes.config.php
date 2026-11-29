@@ -329,7 +329,7 @@ return [
 			'/statuses/{id:\d+}/unmute'                              => [Module\Api\Mastodon\Statuses\Unmute::class,              [        R::POST]],
 			'/statuses/{id:\d+}/pin'                                 => [Module\Api\Mastodon\Statuses\Pin::class,                 [        R::POST]],
 			'/statuses/{id:\d+}/unpin'                               => [Module\Api\Mastodon\Statuses\Unpin::class,               [        R::POST]],
-			'/statuses/{id:\d+}/history'                             => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not implemented
+			'/statuses/{id:\d+}/history'                             => [Module\Api\Mastodon\Statuses\History::class,              [R::GET         ]],
 			'/statuses/{id:\d+}/source'                              => [Module\Api\Mastodon\Statuses\Source::class,              [R::GET         ]],
 			'/streaming'                                             => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not implemented
 			'/streaming/direct'                                      => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not implemented
