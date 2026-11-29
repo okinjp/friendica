@@ -69,7 +69,9 @@ class History extends BaseApi
 			'post-history',
 			['edited', 'content-warning', 'rendered-html', 'sensitive'],
 			['uri-id' => $master['uri-id']],
-			['order' => ['edited' => true]]
+			// Friendica DBA order flags: false = ASC, true = DESC.
+			// Mastodon returns versions oldest first.
+			['order' => ['edited' => false]]
 		);
 		foreach (DBA::toArray($rows) as $row) {
 			$edits[] = [
