@@ -417,7 +417,12 @@ as the value of $top_child_total (this is done at the end of this file)
 						<span class="action-label">{{$item.like_label}}</span>
 					</button>
 					{{/if}}
-					{{if $item.vote.dislike}}
+					{{if $item.vote.reaction}}
+					<button type="button" class="btn button-likes item-reaction-button" id="reaction-{{$item.id}}" title="{{$item.vote.reaction.title}}" >
+						<i class="ri {{$item.vote.reaction.icon}}" aria-hidden="true"></i>
+						<span class="action-label">{{$item.vote.reaction.label}}</span>
+					</button>
+					{{elseif $item.vote.dislike}}
 					<button type="button" class="btn button-likes{{if $item.responses.dislike.self}} active" aria-pressed="true{{/if}}" id="dislike-{{$item.id}}" title="{{$item.vote.dislike.0}}" onclick="doActivityItemAction({{$item.id}}, 'dislike'{{if $item.responses.dislike.self}}, true{{/if}});" >
 						<i class="ri ri-thumb-down-line" aria-hidden="true"></i>
 						<span class="total" title="{{$item.responses.dislike.title}}">{{$item.responses.dislike.total}}</span>

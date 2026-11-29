@@ -210,6 +210,7 @@ final class PostTemplateBuilder
 		$buttons = [
 			'like'     => null,
 			'dislike'  => null,
+			'reaction' => null,
 			'share'    => null,
 			'announce' => null,
 		];
@@ -826,6 +827,7 @@ final class PostTemplateBuilder
 		$buttons = [
 			'like'     => null,
 			'dislike'  => null,
+			'reaction' => null,
 			'share'    => null,
 			'announce' => null,
 		];
@@ -858,6 +860,34 @@ final class PostTemplateBuilder
 
 		if ($buttons['like'] && in_array($item['network'] ?? '', [Protocol::FEED, Protocol::MAIL])) {
 			$buttons['like'] = false;
+		}
+
+		// An addon can offer an emoji reaction button for the item
+		// (event friendica.data.item_reaction_button, hook
+		// 'item_reaction_button') by filling the 'button' element
+		// with a descriptor: 'label' and 'title' strings, plus an
+		// optional remix icon class in 'icon'. When a button is
+		// provided it takes the place of the dislike button in the
+		// vote row: a dislike travels no further than Friendica
+		// itself, while an emoji reaction — a thumbs-down
+		// included — federates as a regular EmojiReact activity.
+		// Without a provider the row keeps the stock dislike
+		// button, unchanged. (ien patch, core v2.20)
+		if ($buttons['like']) {
+			$reaction = $this->eventDispatcher->dispatch(new ArrayFilterEvent(ArrayFilterEvent::ITEM_REACTION_BUTTON, [
+				'item'   => $item,
+				'uid'    => $this->uid,
+				'button' => null,
+			]))->getArray();
+
+			if (!empty($reaction['button']) && is_array($reaction['button'])) {
+				$buttons['reaction'] = [
+					'label' => (string) ($reaction['button']['label'] ?? ''),
+					'title' => (string) ($reaction['button']['title'] ?? ''),
+					'icon'  => (string) ($reaction['button']['icon'] ?? 'ri-emotion-line'),
+				];
+				$buttons['dislike'] = false;
+			}
 		}
 
 		return ['buttons' => $buttons, 'hide_dislike' => $hide_dislike];

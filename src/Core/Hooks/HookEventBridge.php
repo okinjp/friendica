@@ -90,6 +90,7 @@ final class HookEventBridge
 		ArrayFilterEvent::INSERT_POST_REMOTE              => 'post_remote',
 		ArrayFilterEvent::INSERT_POST_REMOTE_END          => 'post_remote_end',
 		ArrayFilterEvent::ITEM_PHOTO_MENU                 => 'item_photo_menu',
+		ArrayFilterEvent::ITEM_REACTION_BUTTON            => 'item_reaction_button',
 		ArrayFilterEvent::ITEM_TAGGED                     => 'tagged',
 		ArrayFilterEvent::JOT_NETWORKS                    => 'jot_networks',
 		ArrayFilterEvent::LOGGED_IN                       => 'logged_in',
