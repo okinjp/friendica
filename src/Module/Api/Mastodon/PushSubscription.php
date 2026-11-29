@@ -59,6 +59,7 @@ class PushSubscription extends BaseApi
 			Notification::TYPE_POLL         => filter_var($request['data']['alerts'][Notification::TYPE_POLL] ?? false, FILTER_VALIDATE_BOOLEAN),
 			Notification::TYPE_INTRODUCTION => filter_var($request['data']['alerts'][Notification::TYPE_INTRODUCTION] ?? false, FILTER_VALIDATE_BOOLEAN),
 			Notification::TYPE_POST         => filter_var($request['data']['alerts'][Notification::TYPE_POST] ?? false, FILTER_VALIDATE_BOOLEAN),
+			Notification::TYPE_EMOJI_REACTION => filter_var($request['data']['alerts'][Notification::TYPE_EMOJI_REACTION] ?? false, FILTER_VALIDATE_BOOLEAN),
 		];
 
 		$ret = Subscription::replace($subscription);
@@ -93,6 +94,7 @@ class PushSubscription extends BaseApi
 			Notification::TYPE_POLL         => $this->setBoolean($request['data']['alerts'][Notification::TYPE_POLL] ?? false),
 			Notification::TYPE_INTRODUCTION => $this->setBoolean($request['data']['alerts'][Notification::TYPE_INTRODUCTION] ?? false),
 			Notification::TYPE_POST         => $this->setBoolean($request['data']['alerts'][Notification::TYPE_POST] ?? false),
+			Notification::TYPE_EMOJI_REACTION => $this->setBoolean($request['data']['alerts'][Notification::TYPE_EMOJI_REACTION] ?? false),
 		];
 
 		$ret = Subscription::update($application['id'], $uid, $fields);

@@ -195,6 +195,16 @@ class Notification extends BaseFactory implements ICanCreateFromTableRow
 							break;
 					}
 					break;
+				case Activity::EMOJIREACT:
+					switch ($Notification->type) {
+						case Post\UserNotification::TYPE_DIRECT_COMMENT:
+							$msg = $l10n->t('%1$s reacted to your comment on %2$s');
+							break;
+						case Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT:
+							$msg = $l10n->t('%1$s reacted to your post %2$s');
+							break;
+					}
+					break;
 				case Activity::ANNOUNCE:
 					switch ($Notification->type) {
 						case Post\UserNotification::TYPE_DIRECT_COMMENT:
