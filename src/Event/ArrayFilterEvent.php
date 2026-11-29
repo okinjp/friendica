@@ -96,6 +96,8 @@ final class ArrayFilterEvent extends Event
 
 	public const ITEM_PHOTO_MENU = 'friendica.data.item_photo_menu';
 
+	public const ITEM_REACTION_BUTTON = 'friendica.data.item_reaction_button';
+
 	public const DIRECTORY_ITEM = 'friendica.data.directory_item';
 
 	public const CONTACT_PHOTO_MENU = 'friendica.data.contact_photo_menu';
