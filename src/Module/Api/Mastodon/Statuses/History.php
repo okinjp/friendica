@@ -7,6 +7,7 @@
 
 namespace Friendica\Module\Api\Mastodon\Statuses;
 
+use Friendica\Content\Text\BBCode;
 use Friendica\Database\DBA;
 use Friendica\DI;
 use Friendica\Model\Item;
@@ -67,15 +68,24 @@ class History extends BaseApi
 
 		$rows = DBA::select(
 			'post-history',
-			['edited', 'content-warning', 'rendered-html', 'sensitive'],
+			['edited', 'content-warning', 'body', 'sensitive'],
 			['uri-id' => $master['uri-id']],
 			// Friendica DBA order flags: false = ASC, true = DESC.
 			// Mastodon returns versions oldest first.
 			['order' => ['edited' => false]]
 		);
 		foreach (DBA::toArray($rows) as $row) {
+			// The stored 'rendered-html' cannot be trusted here:
+			// ActivityPub updates refresh post-content 'body' but
+			// leave 'rendered-html' at the first version, and
+			// Post\History::add copies that stale value into every
+			// later history row (verified live 2026-12-01 with a
+			// post edited twice: both stored rows carried the v1
+			// HTML, while 'body' was correct per version). Convert
+			// the stored body exactly like the Status factory does
+			// for the current version.
 			$edits[] = [
-				'content'           => (string) ($row['rendered-html'] ?? ''),
+				'content'           => BBCode::convertForUriId($master['uri-id'], (string) ($row['body'] ?? ''), BBCode::EXTERNAL),
 				'spoiler_text'      => (string) ($row['content-warning'] ?? ''),
 				'sensitive'         => (bool) ($row['sensitive'] ?? false),
 				'created_at'        => DateTimeFormat::utc((string) $row['edited'], DateTimeFormat::JSON),
