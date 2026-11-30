@@ -10,6 +10,7 @@ namespace Friendica\Module\Api\Mastodon\Statuses;
 use Friendica\Content\Smilies;
 use Friendica\DI;
 use Friendica\Model\Item;
+use Friendica\Model\Post\EmojiReaction;
 use Friendica\Model\Post;
 use Friendica\Module\BaseApi;
 use Friendica\Protocol\Activity;
@@ -68,9 +69,9 @@ class EmojiReactionedBy extends BaseApi
 				continue;
 			}
 
-			$parsed = Item::parseCustomEmojiReactionBody($body);
+			$parsed = EmojiReaction::parseBody($body);
 			if ($parsed !== null) {
-				$home = Item::customEmojiHomeHost($body);
+				$home = EmojiReaction::homeHost($body);
 				$entry = [
 					'id'         => (string) $activity['uri-id'],
 					'name'       => trim($parsed['name'], ':'),
