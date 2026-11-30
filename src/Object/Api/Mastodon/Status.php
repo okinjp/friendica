@@ -164,7 +164,7 @@ class Status extends BaseDataTransferObject
 		$this->tags              = $reblogged ? [] : $tags;
 		$this->emojis            = $reblogged ? [] : ($emojis ?: []);
 		$this->emoji_reactions  = $reblogged ? [] : ($emoji_reactions ?? []);
-		$this->emoji_reactions_count = array_sum(array_map(fn(array $reaction) => (int) ($reaction['count'] ?? 0), $this->emoji_reactions));
+		$this->emoji_reactions_count = array_sum(array_map(fn(array $reaction): int => (int) ($reaction['count'] ?? 0), $this->emoji_reactions));
 		$this->pleroma           = ['emoji_reactions' => $this->emoji_reactions];
 		$this->card              = $reblogged ? null : ($card->toArray() ?: null);
 		$this->poll              = $reblogged ? null : $poll;
