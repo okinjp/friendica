@@ -372,7 +372,7 @@ class Status extends BaseFactory
 					$dimensions = [(int) $size[0], (int) $size[1]];
 				}
 			}
-		} catch (\Throwable $e) {
+		} catch (\Throwable) {
 			$dimensions = null;
 		}
 

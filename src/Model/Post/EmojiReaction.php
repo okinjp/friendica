@@ -238,7 +238,7 @@ class EmojiReaction
 
 		// Account ids travel as strings in the Mastodon API; PHP turns
 		// numeric string array keys into ints, so cast them back.
-		return array_map(fn(array $ids) => array_map('strval', array_keys($ids)), $map);
+		return array_map(fn(array $ids): array => array_map(strval(...), array_keys($ids)), $map);
 	}
 
 	public static function ownBodies(int $uriId, int $uid): array

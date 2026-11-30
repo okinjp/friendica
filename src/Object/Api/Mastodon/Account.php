@@ -257,7 +257,7 @@ class Account extends BaseDataTransferObject
 				$declared = $data['metadata']['features'] ?? [];
 				$found    = is_array($declared) && in_array('emoji_reaction', $declared, true);
 			}
-		} catch (\Throwable $e) {
+		} catch (\Throwable) {
 			$found = false;
 		}
 
