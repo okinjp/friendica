@@ -12,6 +12,7 @@ use Friendica\Database\DBA;
 use Friendica\DI;
 use Friendica\Model\Contact;
 use Friendica\Model\Item;
+use Friendica\Model\Post\EmojiReaction;
 use Friendica\Navigation\Notifications\Entity\Notification as NotificationEntity;
 use Friendica\Navigation\Notifications\Exception\UnexpectedNotificationTypeException;
 use Friendica\Object\Api\Mastodon\Notification as MstdnNotification;
@@ -102,7 +103,7 @@ class Notification extends BaseFactory
 				continue;
 			}
 
-			$parsed = Item::parseCustomEmojiReactionBody($body);
+			$parsed = EmojiReaction::parseBody($body);
 			if ($parsed !== null) {
 				$reaction = [
 					'name'       => trim($parsed['name'], ':'),
@@ -112,7 +113,7 @@ class Notification extends BaseFactory
 					'static_url' => $parsed['href'],
 				];
 
-				$host              = Item::customEmojiHomeHost($body);
+				$host              = EmojiReaction::homeHost($body);
 				$reaction['domain'] = (($host === '') || ($host === (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST))) ? null : $host;
 
 				$dimensions = $this->mstdnStatusFactory->customEmojiDimensions($parsed['href']);
