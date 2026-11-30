@@ -242,8 +242,8 @@ class Account extends BaseDataTransferObject
 
 		$found = false;
 		try {
-			$response = DI::httpClient()->get('https://' . $host . '/.well-known/nodeinfo', 10);
-			$data     = json_decode($response->getBody(), true);
+			$response = DI::httpClient()->get('https://' . $host . '/.well-known/nodeinfo', HttpClientAccept::JSON, [HttpClientOptions::TIMEOUT => 10]);
+			$data     = json_decode($response->getBodyString(), true);
 			$href     = '';
 			foreach (($data['links'] ?? []) as $link) {
 				if (isset($link['rel'], $link['href']) && str_contains((string) $link['rel'], 'nodeinfo.diaspora.software/ns/schema/2.')) {
@@ -252,8 +252,8 @@ class Account extends BaseDataTransferObject
 				}
 			}
 			if ($href !== '' && str_starts_with($href, 'https://')) {
-				$response = DI::httpClient()->get($href, 10);
-				$data     = json_decode($response->getBody(), true);
+				$response = DI::httpClient()->get($href, HttpClientAccept::JSON, [HttpClientOptions::TIMEOUT => 10]);
+				$data     = json_decode($response->getBodyString(), true);
 				$declared = $data['metadata']['features'] ?? [];
 				$found    = is_array($declared) && in_array('emoji_reaction', $declared, true);
 			}
