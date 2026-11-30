@@ -23,6 +23,8 @@ use Friendica\Model\Post\EmojiReaction;
 use Friendica\Model\Mail;
 use Friendica\Model\Post;
 use Friendica\Model\Verb;
+use Friendica\Network\HTTPClient\Client\HttpClientAccept;
+use Friendica\Network\HTTPClient\Client\HttpClientOptions;
 use Friendica\Network\HTTPException\InternalServerErrorException;
 use Friendica\Network\HTTPException\NotFoundException;
 use Friendica\Object\Api\Mastodon\Status\FriendicaDeliveryData;
@@ -362,8 +364,8 @@ class Status extends BaseFactory
 
 		$dimensions = null;
 		try {
-			$response = DI::httpClient()->get($url, 10);
-			$data     = $response->getBody();
+			$response = DI::httpClient()->get($url, HttpClientAccept::DEFAULT, [HttpClientOptions::TIMEOUT => 10]);
+			$data     = $response->getBodyString();
 			if (($data !== '') && (strlen($data) <= 4194304)) {
 				$size = @getimagesizefromstring($data);
 				if (($size !== false) && ($size[0] > 0) && ($size[1] > 0)) {
