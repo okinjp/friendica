@@ -29,6 +29,31 @@ Version 2026.08-rc (based on upstream 2026.08-rc, 371ac31)
       lacked the `id` field [okinjp]
     Declared emoji reaction support in the nodeinfo metadata
       features, so remote servers can detect it [okinjp]
+    Aligned the instance and account API surface with the
+      kmyblue branch: instance configuration.emoji_reactions,
+      account server_features and
+      other_settings.emoji_reaction_policy [okinjp]
+    Added GET /api/v1/statuses/{id}/emoji_reactioned_by, listing
+      who reacted with which emoji (Fedibird shape) [okinjp]
+    Added emoji_reactions_count and per-emoji account_ids to
+      the Mastodon API Status [okinjp]
+    Added width and height to custom emoji reaction entries in
+      the Mastodon API Status, and the kmyblue POST write forms
+      for reacting and unreacting [okinjp]
+    Added a status edit history endpoint,
+      GET /api/v1/statuses/{id}/history [okinjp]
+    Added emoji reaction notifications (type emoji_reaction,
+      kmyblue shape) to the API, the web UI and mail, with a
+      per-subscription push alert toggle; this adds the
+      subscription.emoji_reaction column (DB version 1601)
+      [okinjp]
+    Added a reaction button slot to the post vote row: an addon
+      can provide a React button that replaces the dislike
+      button (the custom_emojis addon uses it for its palette)
+      [okinjp]
+    Clamped the advertised media size limits to the int32
+      range so strict clients can parse the instance response
+      [okinjp]
 
   Custom emojis
     Fixed colon-wrapped custom emoji shortcodes glued directly to
