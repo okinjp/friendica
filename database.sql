@@ -1,6 +1,6 @@
 -- ------------------------------------------
 -- Friendica 2026.08-rc (Blutwurz)
--- DB_UPDATE_VERSION 1600
+-- DB_UPDATE_VERSION 1601
 -- ------------------------------------------
 
 
@@ -2068,6 +2068,7 @@ CREATE TABLE IF NOT EXISTS `subscription` (
 	`poll` boolean COMMENT '',
 	`follow_request` boolean COMMENT '',
 	`status` boolean COMMENT '',
+	`emoji_reaction` boolean COMMENT '',
 	 PRIMARY KEY(`id`),
 	 UNIQUE INDEX `application-id_uid` (`application-id`,`uid`),
 	 INDEX `uid_application-id` (`uid`,`application-id`),
