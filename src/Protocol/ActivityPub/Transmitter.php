@@ -1512,11 +1512,15 @@ class Transmitter
 
 		$data['type'] = $type;
 
-		if (!$object_mode && ($type == 'EmojiReact')) {
+		if (!$object_mode && ($type == 'EmojiReact' || ($type == 'Undo' && ($item['verb'] ?? '') == Activity::EMOJIREACT))) {
 			// The type name "EmojiReact" is only defined via the litepub namespace.
 			// Adding the term to the context lets JSON-LD processors (like other
 			// Friendica nodes) expand it to "litepub:EmojiReact", while plain
 			// string matching (Pleroma, Misskey, ...) keeps working as well.
+			// An Undo of a reaction needs the term as well: the embedded
+			// EmojiReact object carries no context of its own, so without a
+			// top-level definition JSON-LD processors cannot expand the
+			// nested type (audit F-5).
 			$data['@context'][] = ['EmojiReact' => 'litepub:EmojiReact'];
 		}
 
