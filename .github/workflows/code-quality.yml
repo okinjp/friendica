@@ -131,7 +131,7 @@ jobs:
 
       - name: Run Deptrac on the merge base and on the change
         run: |
-          base=$(git merge-base HEAD origin/2026.08-rc)
+          base=$(git merge-base HEAD origin/ien/stable)
           git worktree add "$RUNNER_TEMP/base" "$base"
           ln -s "$PWD/vendor" "$RUNNER_TEMP/base/vendor"
           analyse() {
