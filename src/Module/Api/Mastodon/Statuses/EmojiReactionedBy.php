@@ -30,6 +30,7 @@ use Friendica\Protocol\Activity;
  * Visibility follows the post itself, exactly like the Pleroma
  * reactions list (audit F-2): whoever may see the post may list
  * its reactions, and nobody else gets more than a 404.
+ * Results are paged with "limit" (default and maximum 500) and "offset".
  */
 class EmojiReactionedBy extends BaseApi
 {
@@ -56,12 +57,22 @@ class EmojiReactionedBy extends BaseApi
 		// Status factory: reactions are recognised by their body,
 		// not only by the EmojiReact verb (Misskey-family reactions
 		// are stored under the Like verb with the emoji as body).
+		//
+		// Paged like the Pleroma list (audit F-2 remainder): account
+		// construction per reaction is the expensive part, so matches
+		// are counted while streaming and only the requested slice is
+		// built; the scan stops one match past the page.
+		$limit  = max(1, min((int) ($request['limit'] ?? 500), 500));
+		$offset = max(0, (int) ($request['offset'] ?? 0));
+
 		$condition  = ['thr-parent-id' => $master['uri-id'], 'gravity' => Item::GRAVITY_ACTIVITY, 'deleted' => false, 'uid' => 0];
 		$activities = Post::select(['uri-id', 'author-id', 'body', 'verb'], $condition, ['order' => ['uri-id' => true]]);
 
 		$own_host = (string) parse_url((string) DI::baseUrl(), PHP_URL_HOST);
 
 		$reactions = [];
+		$matched   = 0;
+		$hasMore   = false;
 
 		while ($activity = Post::fetch($activities)) {
 			$body = (string) $activity['body'];
@@ -70,6 +81,21 @@ class EmojiReactionedBy extends BaseApi
 			}
 
 			$parsed = EmojiReaction::parseBody($body);
+			if ($parsed === null && $activity['verb'] !== Activity::EMOJIREACT && !(mb_strlen($body) === 1 && Smilies::isEmojiPost($body))) {
+				continue;
+			}
+
+			// Only matches inside the requested slice pay for the
+			// home-host lookup and the account construction.
+			$matched++;
+			if ($matched <= $offset) {
+				continue;
+			}
+			if ($matched > $offset + $limit) {
+				$hasMore = true;
+				break;
+			}
+
 			if ($parsed !== null) {
 				$home = EmojiReaction::homeHost($body);
 				$entry = [
@@ -79,7 +105,7 @@ class EmojiReactionedBy extends BaseApi
 					'static_url' => $parsed['href'],
 					'domain'     => ($home !== '' && $home !== $own_host) ? $home : null,
 				];
-			} elseif ($activity['verb'] === Activity::EMOJIREACT || (mb_strlen($body) === 1 && Smilies::isEmojiPost($body))) {
+			} else {
 				$entry = [
 					'id'         => (string) $activity['uri-id'],
 					'name'       => $body,
@@ -87,12 +113,14 @@ class EmojiReactionedBy extends BaseApi
 					'static_url' => null,
 					'domain'     => null,
 				];
-			} else {
-				continue;
 			}
 
 			$entry['account'] = DI::mstdnAccount()->createFromContactId($activity['author-id'], $uid);
 			$reactions[]      = $entry;
+		}
+
+		if ($hasMore || $offset > 0) {
+			$this->setPaginationLinkHeaderByOffsetLimit($offset, $limit);
 		}
 
 		$this->earlyJsonExit($reactions);
