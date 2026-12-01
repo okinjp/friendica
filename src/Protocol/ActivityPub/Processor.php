@@ -310,6 +310,7 @@ class Processor
 
 		Post\History::add($item['uri-id'], $item);
 		Item::update($item, ['uri' => $activity['id']]);
+		Item::updateDisplayCache($item['uri-id']);
 
 		Queue::remove($activity);
 
