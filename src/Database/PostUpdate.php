@@ -37,7 +37,7 @@ class PostUpdate
 	// Needed for the helper function to read from the legacy term table
 	public const OBJECT_TYPE_POST = 1;
 
-	public const VERSION = 1550;
+	public const VERSION = 1551;
 
 	/**
 	 * Calls the post update functions
@@ -114,6 +114,9 @@ class PostUpdate
 			return false;
 		}
 		if (!self::update1550()) {
+			return false;
+		}
+		if (!self::update1551()) {
 			return false;
 		}
 		return true;
@@ -1435,6 +1438,66 @@ class PostUpdate
 
 		if ($rows <= 100) {
 			DI::keyValue()->set('post_update_version', 1550);
+			DI::logger()->info('Done');
+			return true;
+		}
+
+		return false;
+	}
+
+	/**
+	 * update the "gsid" (global server id) field in the contact table
+	 *
+	 * This repeats the repair of update1348 for contacts that were created
+	 * after it ran. Most notably, local contacts that were created before
+	 * the node's own gserver entry existed keep a NULL gsid, since the id
+	 * is only ever looked up, never created, when a contact is stored.
+	 *
+	 * @return bool "true" when the job is done
+	 * @throws \Friendica\Network\HTTPException\InternalServerErrorException
+	 * @throws \ImagickException
+	 */
+	private static function update1551()
+	{
+		// Was the script completed?
+		if (DI::keyValue()->get('post_update_version') >= 1551) {
+			return true;
+		}
+
+		$id = DI::keyValue()->get('post_update_version_1551_id') ?? 0;
+
+		DI::logger()->info('Start', ['contact' => $id]);
+
+		$start_id  = $id;
+		$rows      = 0;
+		$condition = ["`id` > ? AND `gsid` IS NULL AND `baseurl` != '' AND NOT `baseurl` IS NULL", $id];
+		$params    = ['order' => ['id'], 'limit' => 10000];
+		$contacts  = DBA::select('contact', ['id', 'baseurl'], $condition, $params);
+
+		if (DBA::errorNo() != 0) {
+			DI::logger()->error('Database error', ['no' => DBA::errorNo(), 'message' => DBA::errorMessage()]);
+			return false;
+		}
+
+		while ($contact = DBA::fetch($contacts)) {
+			$id = $contact['id'];
+
+			DBA::update(
+				'contact',
+				['gsid' => GServer::getRealID($contact['baseurl'], true), 'baseurl' => (string) GServer::cleanUri(new Uri($contact['baseurl']))],
+				['id' => $contact['id']],
+			);
+
+			++$rows;
+		}
+		DBA::close($contacts);
+
+		DI::keyValue()->set('post_update_version_1551_id', $id);
+
+		DI::logger()->info('Processed', ['rows' => $rows, 'last' => $id]);
+
+		if ($start_id == $id) {
+			DI::keyValue()->set('post_update_version', 1551);
 			DI::logger()->info('Done');
 			return true;
 		}
