@@ -85,6 +85,19 @@ class Display extends BaseModule
 	protected function content(array $request = []): string
 	{
 		if (ActivityPub::isRequest()) {
+			$item = Post::selectFirst(['origin', 'uri'], [
+				'guid'    => $this->parameters['guid'] ?? 0,
+				'private' => [Item::PUBLIC, Item::UNLISTED],
+				'uid'     => 0,
+			]);
+
+			// The objects endpoint only serves items that originated on this
+			// node, so redirect requests for received items to their canonical
+			// address on the origin server instead of into that dead end.
+			if (!empty($item) && empty($item['origin']) && !empty($item['uri']) && !DI::baseUrl()->isLocalUrl($item['uri'])) {
+				System::externalRedirect($item['uri']);
+			}
+
 			$this->baseUrl->redirect(str_replace('display/', 'objects/', $this->args->getQueryString()));
 		}
 
