@@ -16,17 +16,17 @@ jobs:
   export:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (ien/stable, for the export script)
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 1
-          persist-credentials: false
+      - name: Fetch the job script at the triggering commit
+        # actions/checkout fails on this repo's legacy .gitmodules entry
+        # (saml/vendor/php-saml has no url), and the job needs only this
+        # one script, so fetch it directly at github.sha instead.
+        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/ien-ci/patch_export.sh" -o /tmp/ien-script.sh
 
       - name: Patch export
         env:
           TOPIC_BRANCHES: ${{ inputs.topic_branches }}
           OUT: ${{ github.workspace }}/patches
-        run: sh .github/ien-ci/patch_export.sh
+        run: sh /tmp/ien-script.sh
 
       - name: Upload patches
         uses: actions/upload-artifact@v4

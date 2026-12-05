@@ -31,15 +31,15 @@ jobs:
     runs-on: ubuntu-latest
     if: vars.IEN_CI_ENABLED != 'false'
     steps:
-      - name: Checkout (ien/stable, for the check script)
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 1
-          persist-credentials: false
+      - name: Fetch the job script at the triggering commit
+        # actions/checkout fails on this repo's legacy .gitmodules entry
+        # (saml/vendor/php-saml has no url), and the job needs only this
+        # one script, so fetch it directly at github.sha instead.
+        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/ien-ci/rebase_check.sh" -o /tmp/ien-script.sh
 
       - name: Rebase check
         env:
           PUSH_TOKEN: ${{ secrets.IEN_PUSH_TOKEN }}
           TOPIC_BRANCHES: ${{ inputs.topic_branches || vars.TOPIC_BRANCHES }}
           PUSH_REBASE: ${{ (github.event_name == 'schedule' || inputs.push_rebase) && '1' || '0' }}
-        run: sh .github/ien-ci/rebase_check.sh
+        run: sh /tmp/ien-script.sh
