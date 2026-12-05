@@ -1,0 +1,36 @@
+name: ien patch export
+
+# Export topic branches as format-patch series (manual only).
+on:
+  workflow_dispatch:
+    inputs:
+      topic_branches:
+        description: "Space-separated topic branches to export"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (ien/stable, for the export script)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Patch export
+        env:
+          TOPIC_BRANCHES: ${{ inputs.topic_branches }}
+          OUT: ${{ github.workspace }}/patches
+        run: sh .github/ien-ci/patch_export.sh
+
+      - name: Upload patches
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches
+          path: patches/
+          if-no-files-found: warn

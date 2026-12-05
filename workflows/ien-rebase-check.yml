@@ -1,0 +1,45 @@
+name: ien rebase check
+
+# Trial-rebase ien/* topic branches onto their upstream base; push only
+# clean rebases (force-with-lease, topic branches only) so the normal
+# verification workflows run on the result. Dormant while the
+# TOPIC_BRANCHES repository variable is empty.
+# Cron is UTC: Sunday 20:30 UTC = Monday 05:30 JST.
+on:
+  schedule:
+    - cron: "30 20 * * 0"
+  workflow_dispatch:
+    inputs:
+      topic_branches:
+        description: "Space-separated topic branches (overrides the TOPIC_BRANCHES variable)"
+        type: string
+        default: ""
+      push_rebase:
+        description: "Push clean rebases"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ien-rebase-check
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    runs-on: ubuntu-latest
+    if: vars.IEN_CI_ENABLED != 'false'
+    steps:
+      - name: Checkout (ien/stable, for the check script)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Rebase check
+        env:
+          PUSH_TOKEN: ${{ secrets.IEN_PUSH_TOKEN }}
+          TOPIC_BRANCHES: ${{ inputs.topic_branches || vars.TOPIC_BRANCHES }}
+          PUSH_REBASE: ${{ (github.event_name == 'schedule' || inputs.push_rebase) && '1' || '0' }}
+        run: sh .github/ien-ci/rebase_check.sh
