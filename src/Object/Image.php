@@ -294,8 +294,18 @@ class Image implements \Stringable
 
 		if ($this->isImagick()) {
 			try {
-				/* Clean it */
-				$this->image = $this->image->deconstructImages();
+				/*
+				 * Clean it, but not for animated formats: deconstructImages()
+				 * crops each frame to the area that differs from the previous
+				 * one while keeping the frame disposal method, so with
+				 * disposal "background" (2) the static parts of a GIF frame
+				 * are erased on playback. For animated WebP it can even
+				 * produce an empty image. The frames were coalesced on load,
+				 * so writing them out as they are keeps the animation intact.
+				 */
+				if ($this->outputType !== IMAGETYPE_GIF && $this->outputType !== IMAGETYPE_WEBP) {
+					$this->image = $this->image->deconstructImages();
+				}
 				return $this->image;
 			} catch (Exception) {
 				return false;
@@ -721,8 +731,18 @@ class Image implements \Stringable
 
 		if ($this->isImagick()) {
 			try {
-				/* Clean it */
-				$this->image = $this->image->deconstructImages();
+				/*
+				 * Clean it, but not for animated formats: deconstructImages()
+				 * crops each frame to the area that differs from the previous
+				 * one while keeping the frame disposal method, so with
+				 * disposal "background" (2) the static parts of a GIF frame
+				 * are erased on playback. For animated WebP it can even
+				 * produce an empty image. The frames were coalesced on load,
+				 * so writing them out as they are keeps the animation intact.
+				 */
+				if ($this->outputType !== IMAGETYPE_GIF && $this->outputType !== IMAGETYPE_WEBP) {
+					$this->image = $this->image->deconstructImages();
+				}
 				return $this->image->getImagesBlob();
 			} catch (Exception) {
 				return false;
