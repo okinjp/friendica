@@ -294,7 +294,7 @@ return [
 			'/notifications/requests/{id:\d+}'                       => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
 			'/notifications/requests/{id:\d+}/accept'                => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
 			'/notifications/requests/{id:\d+}/dismiss'               => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
-			'/notifications/unread_count'                            => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/notifications/unread_count'                            => [Module\Api\Mastodon\Notifications\UnreadCount::class,    [R::GET         ]],
 			'/pleroma/statuses/{id:\d+}/reactions'                   => [Module\Api\Pleroma\Statuses\Reactions::class,           [R::GET         ]],
 			'/pleroma/statuses/{id:\d+}/reactions/{emoji}'           => [Module\Api\Pleroma\Statuses\Reaction::class,            [R::PUT, R::DELETE]],
 			'/statuses/{id:\d+}/emoji_reactions/{emoji}'             => [Module\Api\Mastodon\Statuses\EmojiReaction::class,      [R::PUT, R::DELETE]],
@@ -368,7 +368,7 @@ return [
 			'/filters/statuses/{id:\d+}'          => [Module\Api\Mastodon\Unimplemented::class, [R::GET, R::DELETE]], // not supported
 			'/notifications'                      => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
 			'/notifications/policy'               => [Module\Api\Mastodon\Unimplemented::class, [R::GET, R::PATCH]], // not supported
-			'/notifications/unread_count'         => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
+			'/notifications/unread_count'         => [Module\Api\Mastodon\Notifications\UnreadCount::class, [R::GET         ]],
 			'/notifications/{group_key}'          => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
 			'/notifications/{group_key}/accounts' => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
 			'/notifications/{group_key}/dismiss'  => [Module\Api\Mastodon\Unimplemented::class, [        R::POST]], // not supported
