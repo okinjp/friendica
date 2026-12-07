@@ -9,8 +9,6 @@ name: ien rebase check
 on:
   schedule:
     - cron: "47 20 * * 0"
-    # TEMP schedule-fire test 2026-12-07 11:47 JST; remove after confirmation
-    - cron: "47 2 7 12 *"
   workflow_dispatch:
     inputs:
       topic_branches:
