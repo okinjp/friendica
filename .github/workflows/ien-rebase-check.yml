@@ -4,10 +4,13 @@ name: ien rebase check
 # clean rebases (force-with-lease, topic branches only) so the normal
 # verification workflows run on the result. Dormant while the
 # TOPIC_BRANCHES repository variable is empty.
-# Cron is UTC: Sunday 20:30 UTC = Monday 05:30 JST.
+# Cron is UTC: Sunday 20:47 UTC = Monday 05:47 JST
+# (shifted off the congested top of the hour, 2026-12-07).
 on:
   schedule:
-    - cron: "30 20 * * 0"
+    - cron: "47 20 * * 0"
+    # TEMP schedule-fire test 2026-12-07 11:47 JST; remove after confirmation
+    - cron: "47 2 7 12 *"
   workflow_dispatch:
     inputs:
       topic_branches:
