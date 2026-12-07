@@ -9,7 +9,6 @@ namespace Friendica\Module\Api\Mastodon;
 
 use Friendica\Database\DBA;
 use Friendica\DI;
-use Friendica\Model\Contact;
 use Friendica\Model\Post;
 use Friendica\Model\Verb;
 use Friendica\Module\BaseApi;
@@ -53,67 +52,7 @@ class Notifications extends BaseApi
 
 		$params = ['order' => ['id' => true]];
 
-		$condition = ["`uid` = ? AND (NOT `type` IN (?, ?)) AND NOT EXISTS(SELECT `cid` FROM `user-contact` WHERE `user-contact`.`cid` = `notification`.`actor-id` AND `user-contact`.`uid` = `notification`.`uid` AND (`is-blocked` OR `blocked`))", $uid,
-			Post\UserNotification::TYPE_ACTIVITY_PARTICIPATION,
-			Post\UserNotification::TYPE_COMMENT_PARTICIPATION];
-
-		if (!$request['include_all']) {
-			$condition = DBA::mergeConditions($condition, ['dismissed' => false]);
-		}
-
-		if (!empty($request['account_id'])) {
-			$contact = Contact::getById($request['account_id'], ['url']);
-			if (!empty($contact['url'])) {
-				$condition['url'] = $contact['url'];
-			}
-		}
-
-		if (in_array(Notification::TYPE_INTRODUCTION, $request['exclude_types'])) {
-			$condition = DBA::mergeConditions(
-				$condition,
-				["(`vid` != ? OR `type` != ? OR EXISTS(SELECT `pid` FROM `account-user-view` WHERE `account-user-view`.`pid` = `notification`.`actor-id` AND `notification`.`uid` = `account-user-view`.`uid` AND NOT `account-user-view`.`pending`))",
-					Verb::getID(Activity::FOLLOW),
-					Post\UserNotification::TYPE_NONE],
-			);
-		}
-
-		if (in_array(Notification::TYPE_FOLLOW, $request['exclude_types'])) {
-			$condition = DBA::mergeConditions(
-				$condition,
-				["(`vid` != ? OR `type` != ? OR EXISTS(SELECT `pid` FROM `account-user-view` WHERE `account-user-view`.`pid` = `notification`.`actor-id` AND `notification`.`uid` = `account-user-view`.`uid` AND `account-user-view`.`pending`))",
-					Verb::getID(Activity::FOLLOW),
-					Post\UserNotification::TYPE_NONE],
-			);
-		}
-
-		if (in_array(Notification::TYPE_LIKE, $request['exclude_types'])) {
-			$condition = DBA::mergeConditions($condition, [
-				"(NOT `vid` IN (?, ?, ?) OR NOT `type` IN (?, ?))",
-				Verb::getID(Activity::LIKE), Verb::getID(Activity::DISLIKE), Verb::getID(Activity::EMOJIREACT),
-				Post\UserNotification::TYPE_DIRECT_COMMENT, Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT,
-			]);
-		}
-
-		if (in_array(Notification::TYPE_RESHARE, $request['exclude_types'])) {
-			$condition = DBA::mergeConditions($condition, [
-				"(NOT `vid` IN (?) OR NOT `type` IN (?, ?))",
-				Verb::getID(Activity::ANNOUNCE),
-				Post\UserNotification::TYPE_DIRECT_COMMENT, Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT,
-			]);
-		}
-
-		if (in_array(Notification::TYPE_MENTION, $request['exclude_types'])) {
-			$condition = DBA::mergeConditions($condition, [
-				"(NOT `vid` IN (?) OR NOT `type` IN (?, ?, ?, ?, ?))",
-				Verb::getID(Activity::POST), Post\UserNotification::TYPE_EXPLICIT_TAGGED,
-				Post\UserNotification::TYPE_IMPLICIT_TAGGED, Post\UserNotification::TYPE_DIRECT_COMMENT,
-				Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT, Post\UserNotification::TYPE_THREAD_COMMENT]);
-		}
-
-		if (in_array(Notification::TYPE_POST, $request['exclude_types'])) {
-			$condition = DBA::mergeConditions($condition, ["NOT `type` IN (?)",
-				Post\UserNotification::TYPE_SHARED]);
-		}
+		$condition = self::buildCondition($uid, $request);
 
 		if ($request['summary']) {
 			$count = DI::notification()->countForUser($uid, $condition);
@@ -144,5 +83,79 @@ class Notifications extends BaseApi
 			$this->setPaginationLinkHeader();
 			$this->earlyJsonExit($mstdnNotifications);
 		}
+	}
+
+	/**
+	 * Build the condition for the notifications shown to a user via the Mastodon API
+	 *
+	 * Shared by the notification list and the unread count so that both
+	 * always agree on which notifications are visible.
+	 *
+	 * @param integer $uid
+	 * @param array   $request Request values: include_all, account_id, exclude_types
+	 * @return array
+	 */
+	public static function buildCondition(int $uid, array $request): array
+	{
+	$condition = ["`uid` = ? AND (NOT `type` IN (?, ?)) AND NOT EXISTS(SELECT `cid` FROM `user-contact` WHERE `user-contact`.`cid` = `notification`.`actor-id` AND `user-contact`.`uid` = `notification`.`uid` AND (`is-blocked` OR `blocked`))", $uid,
+		Post\UserNotification::TYPE_ACTIVITY_PARTICIPATION,
+		Post\UserNotification::TYPE_COMMENT_PARTICIPATION];
+
+	if (!$request['include_all']) {
+		$condition = DBA::mergeConditions($condition, ['dismissed' => false]);
+	}
+
+	if (!empty($request['account_id'])) {
+		$condition = DBA::mergeConditions($condition, ['actor-id' => $request['account_id']]);
+	}
+
+	if (in_array(Notification::TYPE_INTRODUCTION, $request['exclude_types'])) {
+		$condition = DBA::mergeConditions(
+			$condition,
+			["(`vid` != ? OR `type` != ? OR EXISTS(SELECT `pid` FROM `account-user-view` WHERE `account-user-view`.`pid` = `notification`.`actor-id` AND `notification`.`uid` = `account-user-view`.`uid` AND NOT `account-user-view`.`pending`))",
+				Verb::getID(Activity::FOLLOW),
+				Post\UserNotification::TYPE_NONE],
+		);
+	}
+
+	if (in_array(Notification::TYPE_FOLLOW, $request['exclude_types'])) {
+		$condition = DBA::mergeConditions(
+			$condition,
+			["(`vid` != ? OR `type` != ? OR EXISTS(SELECT `pid` FROM `account-user-view` WHERE `account-user-view`.`pid` = `notification`.`actor-id` AND `notification`.`uid` = `account-user-view`.`uid` AND `account-user-view`.`pending`))",
+				Verb::getID(Activity::FOLLOW),
+				Post\UserNotification::TYPE_NONE],
+		);
+	}
+
+	if (in_array(Notification::TYPE_LIKE, $request['exclude_types'])) {
+		$condition = DBA::mergeConditions($condition, [
+			"(NOT `vid` IN (?, ?, ?) OR NOT `type` IN (?, ?))",
+			Verb::getID(Activity::LIKE), Verb::getID(Activity::DISLIKE), Verb::getID(Activity::EMOJIREACT),
+			Post\UserNotification::TYPE_DIRECT_COMMENT, Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT,
+		]);
+	}
+
+	if (in_array(Notification::TYPE_RESHARE, $request['exclude_types'])) {
+		$condition = DBA::mergeConditions($condition, [
+			"(NOT `vid` IN (?) OR NOT `type` IN (?, ?))",
+			Verb::getID(Activity::ANNOUNCE),
+			Post\UserNotification::TYPE_DIRECT_COMMENT, Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT,
+		]);
+	}
+
+	if (in_array(Notification::TYPE_MENTION, $request['exclude_types'])) {
+		$condition = DBA::mergeConditions($condition, [
+			"(NOT `vid` IN (?) OR NOT `type` IN (?, ?, ?, ?, ?))",
+			Verb::getID(Activity::POST), Post\UserNotification::TYPE_EXPLICIT_TAGGED,
+			Post\UserNotification::TYPE_IMPLICIT_TAGGED, Post\UserNotification::TYPE_DIRECT_COMMENT,
+			Post\UserNotification::TYPE_DIRECT_THREAD_COMMENT, Post\UserNotification::TYPE_THREAD_COMMENT]);
+	}
+
+	if (in_array(Notification::TYPE_POST, $request['exclude_types'])) {
+		$condition = DBA::mergeConditions($condition, ["NOT `type` IN (?)",
+			Post\UserNotification::TYPE_SHARED]);
+	}
+
+		return $condition;
 	}
 }
