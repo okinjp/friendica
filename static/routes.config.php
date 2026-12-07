@@ -181,7 +181,7 @@ return [
 		''     => $apiRoutes,
 		'/1.1' => $apiRoutes,
 		'/v1'  => [
-			'/accounts'                                              => [Module\Api\Mastodon\Unimplemented::class,                [R::GET, R::POST]], // not supported
+			'/accounts'                                              => [Module\Api\Mastodon\Accounts::class,                     [R::GET, R::POST]],
 			'/accounts/{id:\d+}'                                     => [Module\Api\Mastodon\Accounts::class,                     [R::GET         ]],
 			'/accounts/{id:\d+}/statuses'                            => [Module\Api\Mastodon\Accounts\Statuses::class,            [R::GET         ]],
 			'/accounts/{id:\d+}/collections'                         => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
