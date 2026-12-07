@@ -271,10 +271,10 @@ return [
 			'/instance/domain_blocks'                                => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // @todo
 			'/instance/extended_description'                         => [Module\Api\Mastodon\Instance\ExtendedDescription::class, [R::GET         ]],
 			'/instance/peers'                                        => [Module\Api\Mastodon\Instance\Peers::class,               [R::GET         ]],
-			'/instance/privacy_policy'                               => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/instance/privacy_policy'                               => [Module\Api\Mastodon\Instance\PrivacyPolicy::class,       [R::GET         ]],
 			'/instance/rules'                                        => [Module\Api\Mastodon\Instance\Rules::class,               [R::GET         ]],
-			'/instance/terms_of_service'                             => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
-			'/instance/terms_of_service/{date}'                      => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/instance/terms_of_service'                             => [Module\Api\Mastodon\Instance\TermsOfService::class,      [R::GET         ]],
+			'/instance/terms_of_service/{date}'                      => [Module\Api\Mastodon\Instance\TermsOfService::class,      [R::GET         ]],
 			'/instance/translation_languages'                        => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
 			'/lists'                                                 => [Module\Api\Mastodon\Lists::class,                        [R::GET, R::POST]],
 			'/lists/{id:\d+}'                                        => [Module\Api\Mastodon\Lists::class,                        [R::GET, R::PUT, R::DELETE]],
