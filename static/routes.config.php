@@ -275,7 +275,7 @@ return [
 			'/instance/rules'                                        => [Module\Api\Mastodon\Instance\Rules::class,               [R::GET         ]],
 			'/instance/terms_of_service'                             => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
 			'/instance/terms_of_service/{date}'                      => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
-			'/instance/translation_languages'                        => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/instance/translation_languages'                        => [Module\Api\Mastodon\Instance\TranslationLanguages::class, [R::GET         ]],
 			'/lists'                                                 => [Module\Api\Mastodon\Lists::class,                        [R::GET, R::POST]],
 			'/lists/{id:\d+}'                                        => [Module\Api\Mastodon\Lists::class,                        [R::GET, R::PUT, R::DELETE]],
 			'/lists/{id:\d+}/accounts'                               => [Module\Api\Mastodon\Lists\Accounts::class,               [R::GET, R::POST, R::DELETE]],
