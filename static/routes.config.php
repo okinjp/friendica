@@ -181,7 +181,7 @@ return [
 		''     => $apiRoutes,
 		'/1.1' => $apiRoutes,
 		'/v1'  => [
-			'/accounts'                                              => [Module\Api\Mastodon\Unimplemented::class,                [R::GET, R::POST]], // not supported
+			'/accounts'                                              => [Module\Api\Mastodon\Accounts::class,                     [R::GET, R::POST]],
 			'/accounts/{id:\d+}'                                     => [Module\Api\Mastodon\Accounts::class,                     [R::GET         ]],
 			'/accounts/{id:\d+}/statuses'                            => [Module\Api\Mastodon\Accounts\Statuses::class,            [R::GET         ]],
 			'/accounts/{id:\d+}/collections'                         => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
@@ -204,7 +204,7 @@ return [
 			'/accounts/{id:\d+}/unendorse'                           => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
 			'/accounts/{id:\d+}/note'                                => [Module\Api\Mastodon\Accounts\Note::class,                [        R::POST]],
 			'/accounts/{id:\d+}/remove_from_followers'               => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
-			'/accounts/familiar_followers'                           => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/accounts/familiar_followers'                           => [Module\Api\Mastodon\Accounts\FamiliarFollowers::class,   [R::GET         ]],
 			'/accounts/lookup'                                       => [Module\Api\Mastodon\Accounts\Lookup::class,              [R::GET         ]],
 			'/accounts/relationships'                                => [Module\Api\Mastodon\Accounts\Relationships::class,       [R::GET         ]],
 			'/accounts/search'                                       => [Module\Api\Mastodon\Accounts\Search::class,              [R::GET         ]],
@@ -271,11 +271,11 @@ return [
 			'/instance/domain_blocks'                                => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // @todo
 			'/instance/extended_description'                         => [Module\Api\Mastodon\Instance\ExtendedDescription::class, [R::GET         ]],
 			'/instance/peers'                                        => [Module\Api\Mastodon\Instance\Peers::class,               [R::GET         ]],
-			'/instance/privacy_policy'                               => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/instance/privacy_policy'                               => [Module\Api\Mastodon\Instance\PrivacyPolicy::class,       [R::GET         ]],
 			'/instance/rules'                                        => [Module\Api\Mastodon\Instance\Rules::class,               [R::GET         ]],
-			'/instance/terms_of_service'                             => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
-			'/instance/terms_of_service/{date}'                      => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
-			'/instance/translation_languages'                        => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/instance/terms_of_service'                             => [Module\Api\Mastodon\Instance\TermsOfService::class,      [R::GET         ]],
+			'/instance/terms_of_service/{date}'                      => [Module\Api\Mastodon\Instance\TermsOfService::class,      [R::GET         ]],
+			'/instance/translation_languages'                        => [Module\Api\Mastodon\Instance\TranslationLanguages::class, [R::GET         ]],
 			'/lists'                                                 => [Module\Api\Mastodon\Lists::class,                        [R::GET, R::POST]],
 			'/lists/{id:\d+}'                                        => [Module\Api\Mastodon\Lists::class,                        [R::GET, R::PUT, R::DELETE]],
 			'/lists/{id:\d+}/accounts'                               => [Module\Api\Mastodon\Lists\Accounts::class,               [R::GET, R::POST, R::DELETE]],
@@ -294,7 +294,7 @@ return [
 			'/notifications/requests/{id:\d+}'                       => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
 			'/notifications/requests/{id:\d+}/accept'                => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
 			'/notifications/requests/{id:\d+}/dismiss'               => [Module\Api\Mastodon\Unimplemented::class,                [        R::POST]], // not supported
-			'/notifications/unread_count'                            => [Module\Api\Mastodon\Unimplemented::class,                [R::GET         ]], // not supported
+			'/notifications/unread_count'                            => [Module\Api\Mastodon\Notifications\UnreadCount::class,    [R::GET         ]],
 			'/pleroma/statuses/{id:\d+}/reactions'                   => [Module\Api\Pleroma\Statuses\Reactions::class,           [R::GET         ]],
 			'/pleroma/statuses/{id:\d+}/reactions/{emoji}'           => [Module\Api\Pleroma\Statuses\Reaction::class,            [R::PUT, R::DELETE]],
 			'/statuses/{id:\d+}/emoji_reactions/{emoji}'             => [Module\Api\Mastodon\Statuses\EmojiReaction::class,      [R::PUT, R::DELETE]],
@@ -368,7 +368,7 @@ return [
 			'/filters/statuses/{id:\d+}'          => [Module\Api\Mastodon\Unimplemented::class, [R::GET, R::DELETE]], // not supported
 			'/notifications'                      => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
 			'/notifications/policy'               => [Module\Api\Mastodon\Unimplemented::class, [R::GET, R::PATCH]], // not supported
-			'/notifications/unread_count'         => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
+			'/notifications/unread_count'         => [Module\Api\Mastodon\Notifications\UnreadCount::class, [R::GET         ]],
 			'/notifications/{group_key}'          => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
 			'/notifications/{group_key}/accounts' => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]], // not supported
 			'/notifications/{group_key}/dismiss'  => [Module\Api\Mastodon\Unimplemented::class, [        R::POST]], // not supported

@@ -92,6 +92,12 @@ final class ArrayFilterEvent extends Event
 
 	public const DETECT_LANGUAGES = 'friendica.data.detect_languages';
 
+	/**
+	 * Collect the translation languages offered by addons, as a map of
+	 * source language code to a list of target language codes.
+	 */
+	public const TRANSLATION_LANGUAGES = 'friendica.data.translation_languages';
+
 	public const RENDER_LOCATION = 'friendica.data.render_location';
 
 	public const ITEM_PHOTO_MENU = 'friendica.data.item_photo_menu';
