@@ -1,0 +1,17 @@
+name: ien schedule probe
+
+# TEMP probe 2026-12-07: does the schedule event fire in this repo at all?
+# Remove after the investigation.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "schedule probe fired at $(date -u +%FT%TZ) event=${{ github.event_name }}"
