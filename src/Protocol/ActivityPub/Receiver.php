@@ -780,7 +780,11 @@ class Receiver
 		}
 
 		if (($type == 'as:Create') && $trust_source && !in_array($completion, [self::COMPLETION_MANUAL, self::COMPLETION_ANNOUNCE])) {
-			if (self::hasArrived($object_data['object_id'])) {
+			// Only skip activities that were actually stored. An activity that
+			// arrived before but was dropped (for example as unsolicited) must
+			// not block a later fetch, otherwise a quoted post that is fetched
+			// via a worker would never be imported.
+			if (self::hasArrived($object_data['object_id']) && Item::searchByLink($object_data['object_id'])) {
 				DI::logger()->info('The activity already arrived.', ['id' => $object_data['object_id']]);
 				return true;
 			}
@@ -2383,6 +2387,9 @@ class Receiver
 	 */
 	private static function hasArrived(string $id): bool
 	{
-		return DBA::exists('arrived-activity', ['object-id' => $id]);
+		// Arrival records are cleaned up after five minutes (see addArrivedId),
+		// so only count arrivals inside that window here as well.
+		$condition = DBA::mergeConditions(['object-id' => $id], ["`received` > ?", DateTimeFormat::utc('now - 5 minutes')]);
+		return DBA::exists('arrived-activity', $condition);
 	}
 }
