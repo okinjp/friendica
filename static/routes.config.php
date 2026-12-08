@@ -162,8 +162,10 @@ return [
 	'/' => [Module\Home::class, [R::GET]],
 
 	'/.well-known' => [
+		'/change-password'            => [Module\WellKnown\ChangePassword::class,   [R::GET]],
+		'/host-meta[.{extension:json}]' => [Module\WellKnown\HostMeta::class,         [R::GET]],
 		'/nodeinfo'                   => [Module\WellKnown\NodeInfo::class,         [R::GET]],
-		'/oauth-authorization-server' => [Module\Api\Mastodon\Unimplemented::class, [R::GET]], // not supported
+		'/oauth-authorization-server' => [Module\WellKnown\OAuthAuthorizationServer::class, [R::GET]],
 		'/security.txt'               => [Module\WellKnown\SecurityTxt::class,      [R::GET]],
 		'/webfinger'                  => [Module\Xrd::class,                        [R::GET]],
 		'/x-nodeinfo2'                => [Module\NodeInfo210::class,                [R::GET]],
