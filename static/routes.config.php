@@ -162,6 +162,7 @@ return [
 	'/' => [Module\Home::class, [R::GET]],
 
 	'/.well-known' => [
+		'/change-password'            => [Module\WellKnown\ChangePassword::class,   [R::GET]],
 		'/nodeinfo'                   => [Module\WellKnown\NodeInfo::class,         [R::GET]],
 		'/oauth-authorization-server' => [Module\Api\Mastodon\Unimplemented::class, [R::GET]], // not supported
 		'/security.txt'               => [Module\WellKnown\SecurityTxt::class,      [R::GET]],
