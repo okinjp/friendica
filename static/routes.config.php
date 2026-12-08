@@ -486,6 +486,7 @@ return [
 	'/dfrn_poll/{nickname}'     => [Module\Feed::class,            [R::GET]],
 	'/dirfind'                  => [Module\Search\Directory::class, [R::GET]],
 	'/directory'                => [Module\Directory::class,        [R::GET]],
+	'/explore[/{tab}]'          => [Module\Explore::class,          [R::GET]],
 
 	'/display/{guid}'                                        => [Module\Item\Display::class, [R::GET]],
 	'/display/feed-item/{uri-id}[.atom]'                     => [Module\Item\Feed::class,    [R::GET]],
