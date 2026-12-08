@@ -162,6 +162,7 @@ return [
 	'/' => [Module\Home::class, [R::GET]],
 
 	'/.well-known' => [
+		'/change-password'            => [Module\WellKnown\ChangePassword::class,   [R::GET]],
 		'/host-meta[.{extension:json}]' => [Module\WellKnown\HostMeta::class,         [R::GET]],
 		'/nodeinfo'                   => [Module\WellKnown\NodeInfo::class,         [R::GET]],
 		'/oauth-authorization-server' => [Module\WellKnown\OAuthAuthorizationServer::class, [R::GET]],
