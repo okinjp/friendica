@@ -40,6 +40,8 @@ class Instance extends BaseDataTransferObject
 	protected bool $invites_enabled;
 	/** Fedibird extension: feature flags of the Fedibird-compatible API surface */
 	protected array $fedibird_capabilities;
+	/** Pleroma extension: feature flags of the Pleroma-compatible API surface */
+	protected array $pleroma = ['metadata' => ['features' => ['pleroma_emoji_reactions', 'pleroma_custom_emoji_reactions']]];
 
 	public function __construct(IManageConfigValues $config, BaseURL $baseUrl, Database $database, protected Configuration $configuration, protected ?Account $contact_account, protected array $rules)
 	{

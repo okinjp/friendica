@@ -48,6 +48,10 @@ class InstanceV2 extends BaseDataTransferObject
 	protected $rules = [];
 	/** @var FriendicaExtensions */
 	protected $friendica;
+	/** Fedibird extension: feature flags of the Fedibird-compatible API surface */
+	protected array $fedibird_capabilities = ['emoji_reaction'];
+	/** Pleroma extension: feature flags of the Pleroma-compatible API surface */
+	protected array $pleroma = ['metadata' => ['features' => ['pleroma_emoji_reactions', 'pleroma_custom_emoji_reactions']]];
 
 	/**
 	 * @param string $domain
