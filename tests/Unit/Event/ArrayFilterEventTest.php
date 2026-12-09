@@ -57,6 +57,7 @@ class ArrayFilterEventTest extends TestCase
 			[ArrayFilterEvent::ENOTIFY_STORE, 'friendica.data.enotify_store'],
 			[ArrayFilterEvent::ENOTIFY_MAIL, 'friendica.data.enotify_mail'],
 			[ArrayFilterEvent::DETECT_LANGUAGES, 'friendica.data.detect_languages'],
+			[ArrayFilterEvent::TRANSLATION_LANGUAGES, 'friendica.data.translation_languages'],
 			[ArrayFilterEvent::RENDER_LOCATION, 'friendica.data.render_location'],
 			[ArrayFilterEvent::ITEM_PHOTO_MENU, 'friendica.data.item_photo_menu'],
 			[ArrayFilterEvent::DIRECTORY_ITEM, 'friendica.data.directory_item'],
