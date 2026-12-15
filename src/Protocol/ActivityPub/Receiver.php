@@ -1765,8 +1765,17 @@ class Receiver
 				continue;
 			}
 
+			// Most implementations name the emoji ":name:", but some
+			// (Akkoma) send the bare shortcode without colons while the
+			// content still carries ":name:". Normalise to the colon
+			// form so body replacement and reaction matching find it.
+			$name = trim((string) JsonLD::fetchElement($emoji, 'as:name', '@value'), ':');
+			if ($name === '') {
+				continue;
+			}
+
 			$element = [
-				'name' => JsonLD::fetchElement($emoji, 'as:name', '@value'),
+				'name' => ':' . $name . ':',
 				'href' => JsonLD::fetchElement($emoji['as:icon'], 'as:url', '@id'),
 			];
 
