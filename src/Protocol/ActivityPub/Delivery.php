@@ -263,7 +263,7 @@ class Delivery
 				// correct image. The Emoji tag is always kept.
 				if (preg_match('/^:[A-Za-z0-9_]+:$/', (string) $activity['content'])) {
 					foreach (($activity['tag'] ?? []) as $tag) {
-						if (($tag['type'] ?? '') === 'Emoji' && ($tag['name'] ?? '') === $activity['content'] && !empty($tag['icon']['url'])) {
+						if (in_array($tag['type'] ?? '', ['Emoji', 'toot:Emoji'], true) && ($tag['name'] ?? '') === $activity['content'] && !empty($tag['icon']['url'])) {
 							$activity['_misskey_reaction'] = substr((string) $activity['content'], 0, -1) . '@.:';
 							break;
 						}

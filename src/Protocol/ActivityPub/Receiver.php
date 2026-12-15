@@ -1761,7 +1761,7 @@ class Receiver
 		$emojilist = [];
 
 		foreach ($emojis as $emoji) {
-			if (empty($emoji) || (JsonLD::fetchElement($emoji, '@type') != 'toot:Emoji') || empty($emoji['as:icon'])) {
+			if (empty($emoji) || (!in_array(JsonLD::fetchElement($emoji, '@type'), ['toot:Emoji', 'as:Emoji'], true)) || empty($emoji['as:icon'])) {
 				continue;
 			}
 
@@ -2355,7 +2355,7 @@ class Receiver
 		$object_data['longitude']             = JsonLD::fetchElement($place, 'as:longitude', '@value');
 		$object_data['attachments']           = self::processAttachments(JsonLD::fetchElementArray($object, 'as:attachment') ?? []);
 		$object_data['tags']                  = self::processTags(JsonLD::fetchElementArray($object, 'as:tag') ?? []);
-		$object_data['emojis']                = self::processEmojis(JsonLD::fetchElementArray($object, 'as:tag', null, '@type', 'toot:Emoji') ?? []);
+		$object_data['emojis']                = self::processEmojis(JsonLD::fetchElementArray($object, 'as:tag') ?? []);
 		$object_data['languages']             = self::processLanguages(JsonLD::fetchElementArray($object, 'sc:inLanguage') ?? []);
 		$object_data['transmitted-languages'] = Processor::getPostLanguages($object);
 		$object_data['generator']             = JsonLD::fetchElement($object, 'as:generator', 'as:name', '@type', 'as:Application');

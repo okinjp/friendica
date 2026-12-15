@@ -1583,7 +1583,7 @@ class Transmitter
 				if ($custom !== null) {
 					$data['content'] = $custom['name'];
 					$data['tag']     = [[
-						'type' => 'Emoji',
+						'type' => 'toot:Emoji',
 						'id'   => $custom['href'],
 						'name' => $custom['name'],
 						'icon' => [
@@ -1666,7 +1666,7 @@ class Transmitter
 		$emojis = Smilies::extractUsedSmilies($text, $normalized);
 		foreach ($emojis as $name => $url) {
 			$tags[] = [
-				'type' => 'Emoji',
+				'type' => 'toot:Emoji',
 				'name' => $name,
 				'icon' => [
 					'type' => 'Image',

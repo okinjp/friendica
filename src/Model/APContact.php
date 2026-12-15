@@ -577,7 +577,7 @@ class APContact
 	{
 		$original = $name;
 		foreach ($tags as $tag) {
-			if (empty($tag['@type']) || ($tag['@type'] != 'toot:Emoji')) {
+			if (empty($tag['@type']) || !in_array($tag['@type'], ['toot:Emoji', 'as:Emoji'], true)) {
 				continue;
 			}
 			$name = trim(str_replace($tag['as:name'], '', $name));
