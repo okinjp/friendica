@@ -98,6 +98,14 @@ final class ArrayFilterEvent extends Event
 	 */
 	public const TRANSLATION_LANGUAGES = 'friendica.data.translation_languages';
 
+	/**
+	 * Ask addons which form an outgoing emoji reaction should take for a
+	 * target host: 'misskey' (Like + _misskey_reaction), 'emojireact'
+	 * (the EmojiReact activity), or null to leave the decision to the
+	 * built-in platform list. The array carries 'host' and 'form'.
+	 */
+	public const EMOJI_REACTION_FORM = 'friendica.data.emoji_reaction_form';
+
 	public const RENDER_LOCATION = 'friendica.data.render_location';
 
 	public const ITEM_PHOTO_MENU = 'friendica.data.item_photo_menu';

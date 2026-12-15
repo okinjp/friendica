@@ -10,6 +10,7 @@ namespace Friendica\Protocol\ActivityPub;
 use Friendica\Core\Worker;
 use Friendica\Database\DBA;
 use Friendica\DI;
+use Friendica\Event\ArrayFilterEvent;
 use Friendica\Model\Contact;
 use Friendica\Model\GServer;
 use Friendica\Model\Item;
@@ -236,15 +237,25 @@ class Delivery
 		}
 		$root = $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
 
-		$gsid = GServer::getID($root, true);
-		if (empty($gsid)) {
+		// Addons may decide the form from their own capability probing;
+		// 'misskey' and 'emojireact' are honoured, anything else (or no
+		// addon answering) falls back to the platform list below.
+		$decision = DI::eventDispatcher()->dispatch(
+			new ArrayFilterEvent(ArrayFilterEvent::EMOJI_REACTION_FORM, ['host' => $parts['host'], 'form' => null])
+		)->getArray();
+		if (($decision['form'] ?? null) === 'emojireact') {
 			return $data;
 		}
-
-		$gserver = DBA::selectFirst('gserver', ['platform'], ['id' => $gsid]);
-		$misskey_family = ['misskey', 'cheripia', 'cherrypick', 'firefish', 'calckey', 'iceshrimp', 'sharkey', 'foundkey', 'magickey', 'sakurapick', 'submarinost', 'yojo', 'misskeymini'];
-		if (!in_array(strtolower($gserver['platform'] ?? ''), $misskey_family)) {
-			return $data;
+		if (($decision['form'] ?? null) !== 'misskey') {
+			$gsid = GServer::getID($root, true);
+			if (empty($gsid)) {
+				return $data;
+			}
+			$gserver = DBA::selectFirst('gserver', ['platform'], ['id' => $gsid]);
+			$misskey_family = ['misskey', 'cheripia', 'cherrypick', 'firefish', 'calckey', 'iceshrimp', 'sharkey', 'foundkey', 'magickey', 'sakurapick', 'submarinost', 'yojo', 'misskeymini'];
+			if (!in_array(strtolower($gserver['platform'] ?? ''), $misskey_family)) {
+				return $data;
+			}
 		}
 
 		$convert = function (array $activity): array {
