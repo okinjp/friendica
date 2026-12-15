@@ -826,6 +826,24 @@ class Processor
 		unset($item['post-type']);
 		$item['object-type'] = Activity\ObjectType::NOTE;
 
+		if (in_array($verb, [Activity::EMOJIREACT, Activity::LIKE])
+			&& ($item['private'] ?? Item::PRIVATE) == Item::PRIVATE
+			&& empty($activity['receiver_urls']['as:to'])
+			&& empty($activity['receiver_urls']['as:cc'])
+		) {
+			// Some implementations (Iceshrimp.NET) send reactions with
+			// no addressing at all. Without to/cc the reaction lands
+			// as PRIVATE and post-counts never counts it, even on a
+			// public post. An explicitly addressed private reaction
+			// keeps its addressing and is untouched; an unaddressed
+			// one follows the target post's visibility instead,
+			// unlisted like a cc-Public reaction from other servers.
+			$target = Post::selectFirst(['private'], ['uri' => $activity['object_id']]);
+			if (isset($target['private']) && in_array((int) $target['private'], [Item::PUBLIC, Item::UNLISTED], true)) {
+				$item['private'] = Item::UNLISTED;
+			}
+		}
+
 		if (!empty($activity['content'])) {
 			$item['body'] = HTML::toBBCode($activity['content']);
 		}
