@@ -58,6 +58,7 @@ class ActivityPub
 			'diaspora'           => 'https://diasporafoundation.org/ns/',
 			'litepub'            => 'http://litepub.social/ns#',
 			'toot'               => 'http://joinmastodon.org/ns#',
+			'Emoji'              => 'toot:Emoji',
 			'quote'              => 'https://w3id.org/fep/044f#quote',
 			'quoteUri'           => 'http://fedibird.com/ns#quoteUri',
 			'quoteAuthorization' => [
